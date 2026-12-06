@@ -209,23 +209,32 @@ a legendary at ★10, then ×1.2 for troop affinity, in the same seats). Its
 T-score compares the seated dragons with the rest of the roster; the roster
 side has no troop, and the roster side is the active pool.
 
-The same rating drives the **Squad draft** panel at the top of the page
-(`src/ui/SquadDraft.tsx`, from the design system's Squad draft section,
-reshaped by `toSquadDraft()` in `src/ui/adapt.ts`). It has two modes, and
-each keeps its own last result:
+The **Squad draft** panel at the top of the page (`src/ui/SquadDraft.tsx`,
+from the design system's Squad draft section, reshaped by `toSquadDraft()` in
+`src/ui/adapt.ts`) ranks by the **same power score as the Vanguard page**
+(`evaluateFormation()` in `formation.ts`: base power × (1 + emphasis ×
+(structural + habit synergy)), at the current emphasis), so its results agree
+with "pick a Vanguard". The search lives in `src/engine/draftSearch.ts`. Each
+picked squad also carries the sheet-stat rating above as a second column
+("Combat stats"), written up under the troop the power score fields. That
+rating no longer decides the order: it leaves out power (level and habit
+investment), most skill effects (Taunt, Advantage, heals, set-ups) and lineup
+structure. Squads with a dragon missing ★1 base stats get a "Stats
+incomplete" note, since only their combat-stat numbers are affected.
 
-- **Top 5 squads** (`searchDisjointSheetFormations`) scores every flank pair
-  around each recommended Vanguard (tank or champion), under all four troops.
-  It keeps five disjoint formations: the best, then each next best that uses
-  none of the dragons above it. That's 14,280 formations on 36 dragons, about
-  11–15 s in dev.
-- **Around one dragon** (`searchSheetFormationsWith`) scores only the
-  formations that include the chosen dragon, in any seat it can take (the
-  Vanguard seat only if it's a tank or champion). It keeps the five best
-  *different trios*: a trio's best seating counts once and its reseatings are
-  skipped, so any two results differ by at least one dragon. The chosen
-  dragon can appear in all five. That's 816 formations for a non-Vanguard, about
-  1 s.
+It has two modes, and each keeps its own last result:
+
+- **Top 5 squads** (`searchDisjointFormations`) scores every flank pair
+  around each recommended Vanguard (tank or champion). It keeps five disjoint
+  formations: the best, then each next best that uses none of the dragons
+  above it (greedy). That's 14,280 formations on 36 dragons. Squad 1 is the
+  #1 pair the Vanguard page shows for that squad's Vanguard.
+- **Around one dragon** (`searchFormationsWith`) scores only the formations
+  that include the chosen dragon, in any seat it can take (the Vanguard seat
+  only if it's a tank or champion). It keeps the five best *different trios*:
+  a trio's best seating counts once and its reseatings are skipped, so any two
+  results differ by at least one dragon. That's 816 formations for a
+  non-Vanguard.
 
 Both are manual. They run in a Web Worker (`src/engine/draftWorker.ts`,
 driven by `src/hooks/useDraftWorker.ts`), so the page stays usable. The
@@ -233,13 +242,13 @@ exact formation count is known before the run (`disjointFormationCount` /
 `formationsWithCount`). The worker reports progress about 200 times, which
 drives a real progress bar with a time-remaining estimate at the pace so far,
 plus a Cancel button that keeps the previous result. The worker gets plain
-data only: the roster snapshot, the habit clauses, and each dragon's resolved
-habit levels, since the page's loadout function can't be sent. Roster or habit
-edits made during or after a run stamp the squads out of date and list what
-changed. Level and emphasis
-don't, since they don't touch the four stats. "Open in builder" seats a squad
-and locks the power score to its troop (`FormationContext.troop`) until you
-release it.
+data only: the roster snapshot (with confirmed power already set), the habit
+clauses, each dragon's resolved habit levels, and the emphasis. Roster, habit
+or emphasis edits made during or after a run stamp the squads out of date and
+list what changed. "Open in builder" seats a squad and locks the power score
+to its troop (`FormationContext.troop`) until you release it; since the draft
+picked that troop with the same model, there's no conflict unless you change
+a seat.
 
 ## `reference/`
 

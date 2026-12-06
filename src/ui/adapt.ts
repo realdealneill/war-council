@@ -7,7 +7,7 @@ import type { FormationEvaluation as EngineEval, PairRecommendation as EnginePai
 import { COMMAND_SLOT, describeClause, type Clause } from "../engine/habitClauses";
 import type { SkillsByDragon } from "../engine/habitSynergy";
 import { dragonPower } from "../engine/power";
-import type { SheetLineupSearch } from "../engine/sheetRating";
+import type { DraftSearch } from "../engine/draftSearch";
 import type { FlankCandidate as EngineCandidate } from "../engine/vanguardFit";
 import type { Dragon as EngineDragon, SynergyCategory } from "../types";
 import type * as UI from "./types";
@@ -86,8 +86,9 @@ export const toUiPair = (p: EnginePair): UI.PairRecommendation => ({ left: toUiD
 export const toUiCandidate = (c: EngineCandidate): UI.FlankCandidate => ({ dragon: toUiDragon(c.dragon), fits: c.fits, isTrio: c.isTrio, eval: toUiEval(c.eval) });
 
 /** A disjoint sheet-rating search → the squad draft's shapes. Ratings are in seat order (left, vanguard, right). */
-export function toSquadDraft(search: SheetLineupSearch, ms: number, ranAt: number, activeCount: number, focus: EngineDragon | null = null): UI.SquadDraft {
+export function toSquadDraft(search: DraftSearch, ms: number, ranAt: number, activeCount: number, focus: EngineDragon | null = null): UI.SquadDraft {
   const squads = search.ratings.map((r, i): UI.Squad => {
+    const hit = search.hits[i];
     const members = r.dragons.map((d): UI.SquadMember => ({
       slot: d.lane,
       dragon: toUiDragon(d.dragon),
@@ -111,9 +112,17 @@ export function toSquadDraft(search: SheetLineupSearch, ms: number, ranAt: numbe
       buffedT: r.buffedT,
       pctOfCeiling: r.index,
       troopOptions: r.troop.options.map((o) => ({ troop: o.troop, formation: o.fullScore, boosted: o.matches })),
+      power: {
+        score: hit.power.score,
+        rankScore: hit.power.rankScore,
+        bonusPct: hit.power.bonusPct,
+        structuralPct: hit.power.structuralPct,
+        habitPct: hit.power.habitPct,
+      },
+      incomplete: hit.incomplete,
     };
   });
-  return { squads, focus: focus && toUiDragon(focus), formationsChecked: search.searched, troopsPerFormation: search.troopsTried, ms, ranAt, activeCount };
+  return { squads, emphasis: search.emphasis, focus: focus && toUiDragon(focus), formationsChecked: search.searched, troopsPerFormation: search.troopsTried, ms, ranAt, activeCount };
 }
 
 function squadSubtitle(rank: number, focus: string | undefined): string {

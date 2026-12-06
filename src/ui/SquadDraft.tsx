@@ -1,7 +1,8 @@
-// The squad draft (combat rating), ported from the design system's
-// components/src/ui/SquadDraft.tsx. Fed by src/engine/sheetRating.ts through
-// adapt.ts toSquadDraft(); a second rating beside the power score, never
-// merged with it. Stat values can be null where a ★1 base isn't entered yet.
+// The squad draft, ported from the design system's components/src/ui/SquadDraft.tsx.
+// Fed by src/engine/draftSearch.ts through adapt.ts toSquadDraft(): squads are
+// ranked by the same power score as the Vanguard page, and each also carries
+// the four-stat combat rating (src/engine/sheetRating.ts) as a second column.
+// Stat values can be null where a ★1 base isn't entered yet.
 import * as React from "react";
 import { STATS, STAT_LABEL } from "../engine/sheetRating";
 import type { DamageType, DraftStatus, Dragon, Squad, SquadMember, StatKey, StatRow, TroopType } from "./types";
@@ -123,8 +124,10 @@ export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDe
           <div className="mt-0.5 text-[11px] text-ink-faint">{squad.subtitle}</div>
         </div>
         <div className="text-right">
-          <div className="tnum text-[22px] font-semibold leading-6 text-ink">{f1(squad.formation)}</div>
-          <div className="whitespace-nowrap text-[10px] uppercase tracking-[0.08em] text-ink-faint">formation rating</div>
+          <div className="tnum text-[22px] font-semibold leading-6 text-score">{nf.format(Math.round(squad.power.score))}</div>
+          <div className="whitespace-nowrap text-[10px] uppercase tracking-[0.08em] text-ink-faint" title="Same model as the Vanguard page: base power × (1 + structural + habit synergy)">
+            power score · <span className="tnum normal-case tracking-normal text-ink-muted">+{(squad.power.bonusPct * 100).toFixed(1)}% synergy</span>
+          </div>
         </div>
       </header>
 
@@ -154,8 +157,12 @@ export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDe
         ))}
       </ol>
 
-      {/* where the rating comes from */}
+      {/* the combat-stat rating, alongside */}
       <div className="mt-3 px-4">
+        <div className="mb-1 flex items-baseline justify-between text-[11px]">
+          <span className="uppercase tracking-[0.08em] text-ink-faint">Combat stats</span>
+          <span className="tnum font-semibold text-ink">{f1(squad.formation)}</span>
+        </div>
         <BuildUp sq={squad} max={max} />
         <div className="tnum mt-1 flex flex-wrap justify-between gap-x-2 text-[11px] text-ink-muted">
           <span><span className="text-ink-faint">sheet</span> {f1(squad.sheet)}</span>
@@ -180,6 +187,18 @@ export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDe
           <div className="text-[10px] text-ink-faint">of ceiling</div>
         </div>
       </div>
+
+      {squad.incomplete.length > 0 && (
+        <div
+          className="mx-4 mt-2 flex items-start gap-1.5 rounded-sm border border-neg/40 bg-neg/8 px-2 py-1 text-[11px] leading-4 text-ink-muted"
+          title={squad.incomplete.map((x) => `${x.name}: ${x.missing.join(", ")} not entered`).join("\n")}
+        >
+          <Icon name="alert" size={11} className="mt-0.5 shrink-0 text-neg" />
+          <span>
+            <span className="font-semibold text-neg">Stats incomplete:</span> {squad.incomplete.map((x) => x.name).join(", ")}. Combat stats are understated; the power score isn't affected.
+          </span>
+        </div>
+      )}
 
       <footer className="mt-auto flex flex-wrap items-center gap-2 whitespace-nowrap border-t border-line px-4 py-2.5">
         <Button size="sm" variant="primary" disabled={!!missing.length || !onOpen} onClick={() => onOpen?.(squad)} title={missing.length ? `${missing.map((m) => m.dragon.name).join(", ")} is no longer active` : undefined}>
@@ -287,7 +306,7 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
     <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 px-4 pt-3 pb-2">
       <div className="flex min-w-0 items-center gap-3">
         <h2 className="font-display text-[13px] font-semibold uppercase tracking-[0.08em] text-ink">Squad draft</h2>
-        <span className="rounded-sm border border-line px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted" title="A separate rating built from the four combat stats. It does not replace the power score.">Combat rating<span className="hidden @[520px]:inline"> · separate from power score</span></span>
+        <span className="rounded-sm border border-line px-1.5 py-0.5 text-[10px] font-medium uppercase tracking-wide text-ink-muted" title="Squads are ranked by the same power score as the Vanguard page. The four-stat combat rating is shown alongside.">Ranked by power score<span className="hidden @[520px]:inline"> · combat stats alongside</span></span>
       </div>
       <div className="flex items-center gap-3">
         {draft && (
@@ -321,7 +340,7 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
               <span className="font-display text-xs font-semibold text-ink">{s.rank}</span>
               <span className="flex -space-x-1">{s.members.map((m) => <DragonAvatar key={m.dragon.id} dragon={m.dragon} size={20} />)}</span>
               <Icon name={s.troop} size={12} className="text-ink-muted" />
-              <span className="tnum text-xs font-semibold text-ink">{f1(s.formation)}</span>
+              <span className="tnum text-xs font-semibold text-score">{nf.format(Math.round(s.power.score))}</span>
             </button>
           ))}
         </div>
@@ -350,8 +369,8 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
             )}
           </p>
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-ink-muted">
-            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Rated on Strength, Instinct, Intelligence, Initiative</li>
-            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> One troop per squad; only dragons who like it get +20%</li>
+            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Ranked by power score at the current emphasis — the Vanguard page's math</li>
+            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Combat stats (Strength, Instinct, Intelligence, Initiative) shown alongside</li>
             <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Vanguard seat: tanks &amp; champions ({space.vanguards} active)</li>
           </ul>
         </div>
@@ -410,7 +429,7 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
           ))}
         </div>
         <p className="mt-3 text-[11px] leading-4 text-ink-faint">
-          Formation rating = sheet stats + every skill buff, teammates included. Sheet T / Buffed T: 50 is an average dragon on this roster, 10 points = 1 SD (Buffed T runs high — the roster side has no buffs). Ceiling = a legendary ★10 with this roster's highest base and the +20%; buffed squads can pass 100%.
+          Squads are ranked by power score at {d.emphasis.toFixed(2)}× emphasis — the same numbers the Vanguard page shows. Combat stats = sheet stats + every skill buff, teammates included, under the squad's troop. Sheet T / Buffed T: 50 is an average dragon on this roster, 10 points = 1 SD (Buffed T runs high — the roster side has no buffs). Ceiling = a legendary ★10 with this roster's highest base and the +20%; buffed squads can pass 100%.
         </p>
       </div>
     );
@@ -548,7 +567,7 @@ export function SquadDetail({ squad, onClose, onOpen, initialMember }: SquadDeta
           <span className="flex size-8 items-center justify-center rounded-md border border-line-strong font-display text-base font-semibold text-ink">{squad.rank}</span>
           <div className="min-w-0 flex-1">
             <div className="font-display text-lg font-semibold leading-6 text-ink">Squad {squad.rank} · {squad.members.map((x) => x.dragon.name).join(" · ")}</div>
-            <div className="tnum text-[12px] text-ink-muted">{TROOP_LABEL[squad.troop]} · formation {f1(squad.formation)} · {squad.subtitle}</div>
+            <div className="tnum text-[12px] text-ink-muted">{TROOP_LABEL[squad.troop]} · power score {nf.format(Math.round(squad.power.score))} · combat stats {f1(squad.formation)} · {squad.subtitle}</div>
           </div>
           {onOpen && <Button size="sm" variant="primary" onClick={() => onOpen(squad)}>Open in builder</Button>}
           <button onClick={onClose} className="rounded-md p-1.5 text-ink-muted hover:bg-surface-hover hover:text-ink cursor-pointer" aria-label="Close"><Icon name="x" /></button>
@@ -557,7 +576,7 @@ export function SquadDetail({ squad, onClose, onOpen, initialMember }: SquadDeta
         <div className="grid gap-5 p-4">
           <section>
             <Eyebrow>Why {TROOP_LABEL[squad.troop]}</Eyebrow>
-            <p className="mt-1 text-[12.5px] text-ink-muted">Each troop was tried; the squad keeps the one with the higher formation rating. +20% goes only to dragons who like that troop.</p>
+            <p className="mt-1 text-[12.5px] text-ink-muted">The power score picked this troop. Below, the combat-stat total under each of the four troops for comparison; +20% goes only to dragons who like that troop.</p>
             <ul className="mt-2 space-y-1.5">
               {squad.troopOptions.map((o) => {
                 const used = o.troop === squad.troop;
@@ -637,7 +656,7 @@ export interface TroopLockBannerProps {
   onRelease: () => void;
 }
 
-/** Shown on the formation after "Open in builder": the combat rating's troop stays in charge until the player lets go. */
+/** Shown on the formation after "Open in builder": the squad's troop stays in charge until the player lets go. */
 export function TroopLockBanner({ rank, troop, locked, lockedScore, autoTroop, autoScore, onLock, onRelease }: TroopLockBannerProps) {
   const same = autoTroop === troop;
   return (
@@ -648,7 +667,7 @@ export function TroopLockBanner({ rank, troop, locked, lockedScore, autoTroop, a
           <div className="text-ink">
             {rank ? <>From <span className="font-semibold">Squad {rank}</span> · </> : <>Seats changed since the squad · </>}
             troop <span className="font-semibold">{TROOP_LABEL[locked ? troop : autoTroop]}</span>
-            {locked ? <span className="text-ink-muted"> (chosen by the combat rating)</span> : <span className="text-ink-muted"> (the power score's own pick)</span>}
+            {locked ? <span className="text-ink-muted"> (the squad's troop)</span> : <span className="text-ink-muted"> (the power score's own pick)</span>}
           </div>
           <div className="tnum text-[11px] text-ink-muted">
             {same ? <>The power score picks {TROOP_LABEL[autoTroop]} too — no conflict.</> : <>Power score at {TROOP_LABEL[troop]}: {nf.format(Math.round(lockedScore))} · its own pick {TROOP_LABEL[autoTroop]}: {nf.format(Math.round(autoScore))}</>}

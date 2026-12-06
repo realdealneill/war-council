@@ -47,6 +47,8 @@ const DRAFT_TAKE = 5;
 interface DraftBasis {
   pool: Map<string, { name: string; starRank: number; bases: string; habits: string; custom: boolean }>;
   habitLevel: Controls["habitLevel"];
+  /** The draft ranks by power rankScore, so the emphasis it ran at matters. */
+  emphasis: number;
   skills: SkillsByDragon | undefined;
 }
 const basesOf = (d: EngineDragon) => [d.baseStrength, d.baseInstinct, d.baseIntelligence, d.baseInitiative].join(",");
@@ -161,7 +163,8 @@ function App() {
   );
   const inRoster = React.useMemo(() => new Set(dragons.filter((d) => !removed.has(d.id)).map((d) => d.id)), [dragons, removed]);
   const pool = React.useMemo(() => dragons.filter((d) => inRoster.has(d.id) && d.active !== false), [dragons, inRoster]);
-  // ---- squad draft: the four-stat rating from engine/sheetRating.ts, beside the power score
+  // ---- squad draft: ranked by the same power score as the Vanguard page
+  // (engine/draftSearch.ts), with the four-stat rating from engine/sheetRating.ts alongside
   // "top": the best DRAFT_TAKE squads with no dragon shared. "with": the best
   // DRAFT_TAKE different trios that include the focus dragon, in any seat.
   const focusDragon = draftMode === "with" && focusId ? (pool.find((d) => d.id === focusId) ?? null) : null;
@@ -191,7 +194,7 @@ function App() {
               : draftMode === "with" && draftSpace.formations === 0
                 ? `No other tank or champion to hold the Vanguard seat for ${focusDragon!.name}`
                 : null;
-  // Level and emphasis don't change the four stats, so they never make a draft stale.
+  // The draft ranks by power rankScore, so stars, habits and emphasis all make it stale.
   const draftChanges = React.useMemo(() => {
     if (!draftBasis) return [];
     const out: string[] = [];
@@ -208,9 +211,10 @@ function App() {
     }
     for (const d of pool) if (!draftBasis.pool.has(d.id)) out.push(`${d.name} added`);
     if (controls.habitLevel !== draftBasis.habitLevel) out.push(`Habit level ${draftBasis.habitLevel} → ${controls.habitLevel}`);
+    if (controls.emphasis !== draftBasis.emphasis) out.push(`Emphasis ${draftBasis.emphasis.toFixed(2)}× → ${controls.emphasis.toFixed(2)}×`);
     if (skills !== draftBasis.skills) out.push("Habit clause data updated");
     return out;
-  }, [draftBasis, pool, removed, overrides, loadout, controls.habitLevel, skills]);
+  }, [draftBasis, pool, removed, overrides, loadout, controls.habitLevel, controls.emphasis, skills]);
   const draftStatus: DraftStatus = draftWorker.progress
     ? { kind: "running", ...draftWorker.progress }
     : draft && draftChanges.length
@@ -230,10 +234,11 @@ function App() {
     const basis: DraftBasis = {
       pool: new Map(pool.map((d) => [d.id, { name: d.name, starRank: d.starRank, bases: basesOf(d), habits: loadout(d).join(), custom: !!overrides[d.id]?.habitLevels }])),
       habitLevel: controls.habitLevel,
+      emphasis: controls.emphasis,
       skills,
     };
     const habits = Object.fromEntries(pool.map((d) => [d.id, loadout(d)]));
-    draftWorker.run({ pool, skills, habits, focusId: focus?.id ?? null, take: DRAFT_TAKE }, draftSpace.formations, (search, ms) => {
+    draftWorker.run({ pool, skills, habits, focusId: focus?.id ?? null, emphasis: controls.emphasis, take: DRAFT_TAKE }, draftSpace.formations, (search, ms) => {
       setDrafts((prev) => ({ ...prev, [key]: { draft: toSquadDraft(search, ms, Date.now(), activeCount, focus), basis } }));
       if (search.searched) setMsPerFormation(ms / search.searched);
       setDraftCollapsed(false);

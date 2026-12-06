@@ -151,12 +151,18 @@ export interface Squad {
   sheetT: number | null; // 50 = roster average, 10 = 1 SD
   buffedT: number | null;
   pctOfCeiling: number | null; // fraction; can pass 1
-  troopOptions: TroopOption[]; // all 4, best first
+  troopOptions: TroopOption[]; // all 4 on combat stats, best first
+  /** The power score the draft ranks on — same model as the Vanguard page. */
+  power: { score: number; rankScore: number; bonusPct: number; structuralPct: number; habitPct: number };
+  /** Members missing ★1 base stats: their combat-stat numbers are understated. */
+  incomplete: { name: string; missing: string[] }[];
 }
 
 export interface SquadDraft {
   /** Top 5 with no dragon shared, or (focus set) the best different trios that include the focus dragon. */
   squads: Squad[];
+  /** Synergy emphasis the draft ranked at. */
+  emphasis: number;
   focus: Dragon | null;
   formationsChecked: number;
   troopsPerFormation: number;

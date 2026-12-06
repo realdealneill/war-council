@@ -1,6 +1,6 @@
 import * as React from "react";
 import type { DraftMessage, DraftRequest } from "../engine/draftWorker";
-import type { SheetLineupSearch } from "../engine/sheetRating";
+import type { DraftSearch } from "../engine/draftSearch";
 
 export interface DraftProgress {
   done: number;
@@ -25,7 +25,7 @@ export function useDraftWorker() {
   React.useEffect(() => cancel, [cancel]);
 
   const run = React.useCallback(
-    (req: DraftRequest, total: number, onDone: (search: SheetLineupSearch, ms: number) => void) => {
+    (req: DraftRequest, total: number, onDone: (search: DraftSearch, ms: number) => void) => {
       cancel();
       setError(null);
       const w = new Worker(new URL("../engine/draftWorker.ts", import.meta.url), { type: "module" });
