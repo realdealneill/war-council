@@ -3,8 +3,62 @@
 // Claude's per-batch transcriptions into one record. The reading itself runs
 // in convex/battleReports.ts:readFrames so the API key stays server-side.
 
+import { SEED_DRAGONS } from "../data";
+
 export type Rotation = "none" | "ccw" | "cw" | "180";
 export type Side = "blue" | "red";
+export type Lane = "left" | "vanguard" | "right";
+export const LANES: Lane[] = ["left", "vanguard", "right"];
+
+// Placeholders for a per-dragon stats screen not read yet (all null for now).
+export interface DragonBattleStats {
+  totalKills: number | null;
+  endingTroops: number | null;
+  commandKills: number | null;
+  troopsRecovered: number | null;
+  basicAttackKills: number | null;
+  basicAttacks: number | null;
+}
+export const EMPTY_STATS: DragonBattleStats = {
+  totalKills: null,
+  endingTroops: null,
+  commandKills: null,
+  troopsRecovered: null,
+  basicAttackKills: null,
+  basicAttacks: null,
+};
+export interface BattleDragon {
+  side: Side;
+  lane: Lane;
+  name: string;
+  level: number | null;
+  stars: number | null;
+  redStars: number | null;
+  yellowStars: number | null;
+  troopType: string | null;
+  affinity: "+" | "-" | null;
+  statBonus: string | null;
+  stats: DragonBattleStats;
+}
+
+// Yellow stars count 1-5; once a dragon passes ★5 its stars turn red one at
+// a time (★6 = 1 red + 4 yellow, ★10 = 5 red).
+export function starsFrom(red: number | null, yellow: number | null): number | null {
+  if (red == null && yellow == null) return null;
+  const r = red ?? 0, y = yellow ?? 0;
+  return r > 0 ? Math.min(10, 5 + r) : Math.min(5, y);
+}
+
+// "SUNFYRE" / "Sunfire" → the catalog spelling, when it's a clear match.
+const CATALOG = SEED_DRAGONS.map((d) => d.name);
+export function canonName(raw: string): string {
+  const k = raw.toLowerCase().replace(/[^a-z]/g, "");
+  const exact = CATALOG.find((n) => n.toLowerCase() === k);
+  if (exact) return exact;
+  // a misread letter or two near the end: accept only an unambiguous prefix match
+  const near = k.length >= 5 ? CATALOG.filter((n) => n.toLowerCase().startsWith(k.slice(0, 5))) : [];
+  return near.length === 1 ? near[0] : raw.trim();
+}
 
 export interface RoundSide {
   troopType: string | null;
@@ -25,6 +79,7 @@ export interface BattleRecord {
   commanders: { blue: string | null; red: string | null };
   modifiers: Modifier[];
   rounds: { round: number; blue: RoundSide; red: RoundSide }[];
+  dragons: BattleDragon[];
   formation: { side: Side; text: string }[];
   other: string[];
 }
@@ -138,11 +193,16 @@ function seek(vid: HTMLVideoElement, t: number) {
   });
 }
 
+// Kept frames are stored no bigger than Claude will see them (long edge
+// 1568 px): full-size iPhone recordings would otherwise use ~12 MB of canvas
+// memory each, and iOS Safari caps total canvas memory.
+const KEEP_EDGE = 1568;
 function grabFull(vid: HTMLVideoElement) {
+  const scale = Math.min(1, KEEP_EDGE / Math.max(vid.videoWidth, vid.videoHeight));
   const c = document.createElement("canvas");
-  c.width = vid.videoWidth;
-  c.height = vid.videoHeight;
-  c.getContext("2d")!.drawImage(vid, 0, 0);
+  c.width = Math.round(vid.videoWidth * scale);
+  c.height = Math.round(vid.videoHeight * scale);
+  c.getContext("2d")!.drawImage(vid, 0, 0, c.width, c.height);
   return c;
 }
 
@@ -242,6 +302,7 @@ export function emptyRecord(): BattleRecord {
     commanders: { blue: null, red: null },
     modifiers: [],
     rounds: [],
+    dragons: [],
     formation: [],
     other: [],
   };
@@ -299,6 +360,37 @@ export function merge(rec: BattleRecord, part: any): BattleRecord {
     }
   }
   rec.rounds.sort((a, b) => a.round - b.round);
+
+  // One dragon per side × lane; later sightings only fill fields still null.
+  rec.dragons ??= [];
+  for (const d of part.dragons ?? []) {
+    if (!d?.name || (d.side !== "blue" && d.side !== "red") || !LANES.includes(d.lane)) continue;
+    let cur = rec.dragons.find((x) => x.side === d.side && x.lane === d.lane);
+    if (!cur) {
+      cur = {
+        side: d.side,
+        lane: d.lane,
+        name: canonName(String(d.name)),
+        level: null,
+        stars: null,
+        redStars: null,
+        yellowStars: null,
+        troopType: null,
+        affinity: null,
+        statBonus: null,
+        stats: { ...EMPTY_STATS, ...(d.stats ?? {}) },
+      };
+      rec.dragons.push(cur);
+    }
+    cur.level ??= num(d.level);
+    cur.redStars ??= num(d.redStars);
+    cur.yellowStars ??= num(d.yellowStars);
+    cur.stars = num(d.stars) ?? cur.stars ?? starsFrom(cur.redStars, cur.yellowStars);
+    if (cur.troopType == null && d.troopType) cur.troopType = String(d.troopType);
+    if (cur.affinity == null && (d.affinity === "+" || d.affinity === "-")) cur.affinity = d.affinity;
+    if (cur.statBonus == null && d.statBonus) cur.statBonus = String(d.statBonus);
+  }
+  rec.dragons.sort((a, b) => (a.side === b.side ? LANES.indexOf(a.lane) - LANES.indexOf(b.lane) : a.side === "blue" ? -1 : 1));
 
   const ft = new Set(rec.formation.map((f) => f.side + norm(f.text)));
   for (const f of part.formation ?? []) {

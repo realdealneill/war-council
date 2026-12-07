@@ -18,6 +18,8 @@ import {
   toBase64Jpeg,
   toBlob,
   upright,
+  LANES,
+  type BattleDragon,
   type BattleMeta,
   type BattleRecord,
   type KeptFrame,
@@ -32,6 +34,26 @@ import {
 // picked in the browser; Claude reads them in convex/battleReports.ts.
 
 const TOKEN_KEY = "dragonfire.battleReaderToken";
+type Tab = "formation" | "prep" | "rounds" | "raw";
+const LANE_LABEL = { left: "Left flank", vanguard: "Vanguard", right: "Right flank" } as const;
+const META_LANE = {
+  blue: { left: "myLeft", vanguard: "myVanguard", right: "myRight" },
+  red: { left: "enemyLeft", vanguard: "enemyVanguard", right: "enemyRight" },
+} as const;
+
+// Fill the six lane tags from the Troop Formation read. `mySide` decides which
+// side's dragons are "mine". Only empty fields are filled unless `force`.
+function metaFromDragons(meta: BattleMeta, dragons: BattleDragon[], force = false): BattleMeta {
+  const out = { ...meta };
+  const other: Side = meta.mySide === "blue" ? "red" : "blue";
+  for (const d of dragons) {
+    const role = d.side === meta.mySide ? "blue" : d.side === other ? "red" : null;
+    if (!role) continue;
+    const k = META_LANE[role][d.lane];
+    if (force || !out[k]) out[k] = d.name;
+  }
+  return out;
+}
 const PER_BATCH = 6;
 type Source = { video: string | null; frames: number; rotation: string; readAt: string; model?: string };
 type SavedRow = NonNullable<ReturnType<typeof useSavedList>>[number];
@@ -40,6 +62,9 @@ type SavedRow = NonNullable<ReturnType<typeof useSavedList>>[number];
 function useSavedList(token: string) {
   return useQuery(api.battleReports.list, token ? { token } : "skip");
 }
+
+const withTimeout = <T,>(p: Promise<T>, ms: number) =>
+  Promise.race([p, new Promise<T>((_, rej) => setTimeout(() => rej(new Error("timeout")), ms))]);
 
 const errText = (e: unknown) =>
   e instanceof ConvexError ? String(e.data) : e instanceof Error ? e.message : "Something went wrong.";
@@ -107,7 +132,7 @@ export function BattleReports() {
   const [meta, setMeta] = useState<BattleMeta>(EMPTY_META);
   const [currentId, setCurrentId] = useState<Id<"battleReports"> | null>(null);
   const [sheetId, setSheetId] = useState<Id<"_storage"> | undefined>(undefined);
-  const [tab, setTab] = useState<"prep" | "rounds" | "raw">("prep");
+  const [tab, setTab] = useState<Tab>("formation");
   const [saveNote, setSaveNote] = useState<{ text: string; tone?: "ok" | "err" }>({ text: "" });
   const [confirmDelete, setConfirmDelete] = useState(false);
   const save = useMutation(api.battleReports.save);
@@ -133,16 +158,34 @@ export function BattleReports() {
     const vid = vidRef.current;
     if (!vid) return;
     setFile(f);
-    setVideoNote("Opening video…");
+    setFrames([]);
+    setVideoNote(`Opening ${f.name} (${(f.size / 1e6).toFixed(0)} MB)…`);
     if (vid.src) URL.revokeObjectURL(vid.src);
     vid.src = URL.createObjectURL(f);
+    vid.load();
+    // iOS Safari often never fires loadeddata for a video nobody is playing,
+    // so wait only for metadata (size + duration), then force a first frame
+    // to decode with a tiny seek. Time out instead of hanging forever.
     try {
-      await new Promise<void>((res, rej) => {
-        vid.onloadeddata = () => res();
-        vid.onerror = () => rej(new Error("decode"));
-      });
+      await withTimeout(
+        new Promise<void>((res, rej) => {
+          if (vid.readyState >= 1) return res();
+          vid.onloadedmetadata = () => res();
+          vid.onerror = () => rej(new Error("decode"));
+        }),
+        30000
+      );
+      await withTimeout(
+        new Promise<void>((res) => {
+          vid.addEventListener("seeked", () => res(), { once: true });
+          vid.currentTime = 0.01;
+        }),
+        15000
+      );
     } catch {
-      setVideoNote("This browser can't decode that video. iPhone recordings are sometimes HEVC; export as H.264 MP4 and try again.");
+      setVideoNote(
+        "This browser couldn't open that video. On iPhone, try Settings → Camera → Formats → Most Compatible, or share the clip as a file and pick it from Files instead of Photos."
+      );
       return;
     }
     const rot: Rotation = vid.videoHeight > vid.videoWidth ? "ccw" : "none";
@@ -163,7 +206,7 @@ export function BattleReports() {
     setMeta(EMPTY_META);
     setConfirmDelete(false);
     setSaveNote({ text: "" });
-    let tokens = 0;
+    let tokIn = 0, tokOut = 0;
     try {
       for (let c = 0; c < chunks.length; c++) {
         if (stopRef.current) {
@@ -176,13 +219,16 @@ export function BattleReports() {
         const out = await readFrames({ token, images, part: c + 1, parts: chunks.length });
         merge(rec, out.result);
         src.model = out.model;
-        tokens += out.inputTokens + out.outputTokens;
+        tokIn += out.inputTokens;
+        tokOut += out.outputTokens;
         setRecord(structuredClone(rec));
         setSource({ ...src });
       }
       setReadP(1);
+      if (rec.dragons.length) setMeta((m) => metaFromDragons(m, rec.dragons));
+      setTab(rec.dragons.length ? "formation" : "prep");
       setReadNote({
-        text: `Read ${rec.modifiers.length} Preparations lines and ${rec.rounds.length} rounds (${tokens.toLocaleString()} tokens). Check them, tag the battle, then save.`,
+        text: `Read ${rec.dragons.length} dragons, ${rec.modifiers.length} Preparations lines and ${rec.rounds.length} rounds (${tokIn.toLocaleString()} in + ${tokOut.toLocaleString()} out tokens). Check them, tag the battle, then save.`,
         tone: "ok",
       });
     } catch (e) {
@@ -207,7 +253,7 @@ export function BattleReports() {
           /* the record still saves without its frame sheet */
         }
       }
-      const id = await save({ token, id: currentId ?? undefined, report: { ...record, meta, source, sheet, schema: 1 } });
+      const id = await save({ token, id: currentId ?? undefined, report: { ...record, meta, source, sheet, schema: 2 } });
       setCurrentId(id);
       setSheetId(sheet);
       setSaveNote({ text: "Saved.", tone: "ok" });
@@ -230,7 +276,8 @@ export function BattleReports() {
   }
 
   function openSaved(s: SavedRow) {
-    setRecord({ header: s.header, commanders: s.commanders, modifiers: s.modifiers, rounds: s.rounds, formation: s.formation, other: s.other });
+    setRecord({ header: s.header, commanders: s.commanders, modifiers: s.modifiers, rounds: s.rounds, dragons: s.dragons ?? [], formation: s.formation, other: s.other });
+    setTab(s.dragons?.length ? "formation" : "prep");
     setSource(s.source);
     setMeta(s.meta as BattleMeta);
     setCurrentId(s._id);
@@ -248,6 +295,16 @@ export function BattleReports() {
         Record your screen while scrolling a battle report from top to bottom, then drop the video here. Frames are picked in
         your browser; Claude reads them on the Convex backend using the deployment's <code>ANTHROPIC_API_KEY</code>.
       </p>
+
+      <details className="mb-4 max-w-3xl rounded border border-neutral-800 bg-neutral-900/40 px-3 py-2 text-sm text-neutral-300" open={!file}>
+        <summary className="cursor-pointer font-medium text-neutral-200">How to record a battle report</summary>
+        <ol className="mt-2 list-decimal space-y-1 pl-5">
+          <li>Open the battle report and start a screen recording on <b>Troop Formation</b> (selected in the left sidebar). Hold still for a second so both rows of dragons are clear.</li>
+          <li>Tap <b>Preparations</b> in the left sidebar. Troop Formation collapses and you land at the start of Preparations.</li>
+          <li>Slowly scroll down to the very bottom, through every round. Don't expand any other sections on the way.</li>
+          <li>Stop recording and drop the video below (on iPhone, pick it from Photos or Files).</li>
+        </ol>
+      </details>
 
       <div className="mb-4 flex flex-wrap items-center gap-2 text-sm">
         <label htmlFor="token" className="text-neutral-400">Admin token</label>
@@ -295,7 +352,7 @@ export function BattleReports() {
               <span>MP4 or MOV (H.264). Portrait recordings are rotated automatically.</span>
               <input type="file" accept="video/*" className="hidden" onChange={(e) => e.target.files?.[0] && void openVideo(e.target.files[0])} />
             </label>
-            <video ref={vidRef} muted playsInline preload="auto" className="hidden" />
+            <video ref={vidRef} muted playsInline preload="auto" aria-hidden className="pointer-events-none fixed left-0 top-0 h-2 w-2 opacity-0" />
             <div className="mt-3 flex flex-wrap items-center gap-3 text-sm">
               <label className="flex items-center gap-2 text-neutral-400">
                 Rotate
@@ -395,7 +452,7 @@ export function BattleReports() {
                 <RecordView record={record} mySide={meta.mySide} tab={tab} setTab={setTab} onApplyRaw={setRecord} source={source} />
               </Panel>
               <Panel step={4} title="Tag and save">
-                <MetaForm meta={meta} setMeta={setMeta} />
+                <MetaForm meta={meta} setMeta={setMeta} dragons={record.dragons} />
                 <div className="mt-3 flex flex-wrap items-center gap-2">
                   <button className={btnPrimary} disabled={!token} onClick={() => void doSave()}>
                     {currentId ? "Save changes" : "Save battle"}
@@ -447,8 +504,8 @@ function RecordView({
 }: {
   record: BattleRecord;
   mySide: Side;
-  tab: "prep" | "rounds" | "raw";
-  setTab: (t: "prep" | "rounds" | "raw") => void;
+  tab: Tab;
+  setTab: (t: Tab) => void;
   onApplyRaw: (r: BattleRecord) => void;
   source: Source | null;
 }) {
@@ -476,6 +533,7 @@ function RecordView({
       <div className="mb-2 flex gap-1 border-b border-neutral-800 text-sm" role="tablist">
         {(
           [
+            ["formation", "Formation"],
             ["prep", "Preparations"],
             ["rounds", "Rounds"],
             ["raw", "Raw JSON"],
@@ -492,10 +550,69 @@ function RecordView({
           </button>
         ))}
       </div>
+      {tab === "formation" && <FormationView record={record} />}
       {tab === "prep" && <PrepTable record={record} />}
       {tab === "rounds" && <RoundsView record={record} />}
       {tab === "raw" && <RawEditor record={record} onApply={onApplyRaw} />}
     </div>
+  );
+}
+
+function Stars({ n }: { n: number | null }) {
+  if (n == null) return <span className="text-neutral-500">★?</span>;
+  const red = Math.max(0, n - 5), yellow = 5 - red;
+  return (
+    <span title={`★${n}`} className="tracking-tighter">
+      <span className="text-rose-400">{"★".repeat(red)}</span>
+      <span className="text-amber-300">{"★".repeat(n > 5 ? yellow : n)}</span>
+      <span className="ml-1 text-xs text-neutral-400">{n}</span>
+    </span>
+  );
+}
+
+function FormationView({ record }: { record: BattleRecord }) {
+  const ds = record.dragons ?? [];
+  if (!ds.length)
+    return <p className="text-sm text-neutral-500">No Troop Formation read. Start the recording on the Troop Formation screen to capture both sides' dragons.</p>;
+  const card = (side: Side, lane: (typeof LANES)[number]) => {
+    const d = ds.find((x) => x.side === side && x.lane === lane);
+    const tone = side === "blue" ? "border-sky-800 bg-sky-950/30" : "border-rose-800 bg-rose-950/30";
+    if (!d) return <div className={`rounded border px-3 py-2 text-sm text-neutral-500 ${tone}`}>Not read</div>;
+    return (
+      <div className={`rounded border px-3 py-2 text-sm ${tone}`}>
+        <div className="flex items-baseline justify-between gap-2">
+          <b>{d.name}</b>
+          <span className="text-xs text-neutral-400">Lv {d.level ?? "?"}</span>
+        </div>
+        <Stars n={d.stars} />
+        <div className="text-xs text-neutral-400">
+          {d.troopType ?? "troop ?"}{" "}
+          {d.affinity === "+" ? <span className="text-emerald-400">(+ affinity)</span> : d.affinity === "-" ? <span className="text-red-400">(− affinity)</span> : null}
+        </div>
+        {d.statBonus && <div className="text-xs text-emerald-400">{d.statBonus}</div>}
+      </div>
+    );
+  };
+  return (
+    <div className="grid grid-cols-[auto_repeat(3,minmax(0,1fr))] items-stretch gap-2">
+      <div />
+      {LANES.map((l) => (
+        <div key={l} className="text-center text-xs uppercase tracking-wide text-neutral-500">{LANE_LABEL[l]}</div>
+      ))}
+      {(["blue", "red"] as const).map((s) => (
+        <FormationRow key={s} side={s} label={record.commanders[s] ?? (s === "blue" ? "Blue" : "Red")} cells={LANES.map((l) => card(s, l))} />
+      ))}
+    </div>
+  );
+}
+function FormationRow({ side, label, cells }: { side: Side; label: string; cells: ReactNode[] }) {
+  return (
+    <>
+      <div className={`self-center pr-2 text-xs font-medium ${side === "blue" ? "text-sky-300" : "text-rose-300"}`}>{label}</div>
+      {cells.map((c, i) => (
+        <div key={i}>{c}</div>
+      ))}
+    </>
   );
 }
 
@@ -658,7 +775,7 @@ function RawEditor({ record, onApply }: { record: BattleRecord; onApply: (r: Bat
 
 // ---------- tags
 
-function MetaForm({ meta, setMeta }: { meta: BattleMeta; setMeta: (m: BattleMeta) => void }) {
+function MetaForm({ meta, setMeta, dragons }: { meta: BattleMeta; setMeta: (m: BattleMeta) => void; dragons: BattleDragon[] }) {
   const set = <K extends keyof BattleMeta>(k: K, v: BattleMeta[K]) => setMeta({ ...meta, [k]: v });
   const dragonField = (k: keyof BattleMeta, label: string) => (
     <label className="flex flex-col gap-1 text-xs text-neutral-400">
@@ -685,7 +802,15 @@ function MetaForm({ meta, setMeta }: { meta: BattleMeta; setMeta: (m: BattleMeta
         </label>
         <label className="flex flex-col gap-1 text-xs text-neutral-400">
           I was
-          <select className={input} value={meta.mySide} onChange={(e) => set("mySide", e.target.value as Side)}>
+          <select
+            className={input}
+            value={meta.mySide}
+            onChange={(e) => {
+              // switching sides re-assigns the lane tags from the formation read
+              const next = { ...meta, mySide: e.target.value as Side };
+              setMeta(dragons.length ? metaFromDragons(next, dragons, true) : next);
+            }}
+          >
             <option value="blue">Blue (left)</option>
             <option value="red">Red (right)</option>
           </select>
@@ -699,6 +824,11 @@ function MetaForm({ meta, setMeta }: { meta: BattleMeta; setMeta: (m: BattleMeta
             <option value="unknown">Not sure</option>
           </select>
         </label>
+        {dragons.length > 0 && (
+          <button className={`${btn} self-end`} onClick={() => setMeta(metaFromDragons(meta, dragons, true))}>
+            Fill lanes from formation
+          </button>
+        )}
       </div>
       <div className="grid grid-cols-3 gap-3">
         {dragonField("myLeft", "My left flank")}
@@ -738,6 +868,16 @@ function SavedList({
         null,
         2
       )
+    );
+  const exportDragons = () =>
+    download(
+      "dragonfire-formations.csv",
+      csv([
+        ["battle", "title", "kind", "my_side", "result", "side", "lane", "dragon", "level", "stars", "troop", "affinity", "stat_bonus", "total_kills", "ending_troops", "command_kills", "troops_recovered", "basic_attack_kills", "basic_attacks"],
+        ...rows.flatMap((s) =>
+          (s.dragons ?? []).map((d) => [s._id, s.header.title, s.meta.kind, s.meta.mySide, s.meta.result, d.side, d.lane, d.name, d.level, d.stars, d.troopType, d.affinity, d.statBonus, d.stats.totalKills, d.stats.endingTroops, d.stats.commandKills, d.stats.troopsRecovered, d.stats.basicAttackKills, d.stats.basicAttacks])
+        ),
+      ])
     );
   const exportMods = () =>
     download(
@@ -787,6 +927,7 @@ function SavedList({
       </ul>
       <div className="flex flex-wrap gap-2">
         <button className={btn} disabled={!rows.length} onClick={exportJson}>JSON</button>
+        <button className={btn} disabled={!rows.length} onClick={exportDragons}>Formation CSV</button>
         <button className={btn} disabled={!rows.length} onClick={exportMods}>Preparations CSV</button>
         <button className={btn} disabled={!rows.length} onClick={exportRounds}>Rounds CSV</button>
       </div>

@@ -23,15 +23,30 @@ function checkToken(token: string) {
   if (token !== want) throw new ConvexError("That admin token doesn't match BATTLE_READER_TOKEN.");
 }
 
-const PROMPT = `These images are consecutive screenshots of ONE battle report from the mobile game "Game of Thrones: Dragonfire", taken while the player scrolled down. Screens overlap; some lines are cut off at the top or bottom edge.
+const PROMPT = `These images are consecutive screenshots of ONE battle report from the mobile game "Game of Thrones: Dragonfire", in recording order. Screens overlap; some lines are cut off at the top or bottom edge.
+The recording usually starts on the TROOP FORMATION section, then the player taps PREPARATIONS in the left sidebar (Troop Formation collapses and the view jumps to the start of Preparations) and scrolls down through Preparations and every round. Read each screenshot on its own; don't assume one continuous page.
 Transcribe exactly what is visible. Read digits carefully: decimals like 22.965% matter. Skip any line that is cut off at an edge. Never guess or fill in text you can't see.
-The report has: a header (battle title such as "Defended Lv. 1 Field", a location with coordinates, a UTC timestamp); a PREPARATIONS section with one panel per side (BLUE panel and RED panel, each headed by a commander or player name in brackets) listing bonus lines of the form "[ Label ] (arrow value%). Description." (the arrow is green-up or red-down; some lines have no value); possibly a TROOP FORMATION section; and ROUND panels showing each side's troop type, "troops / max troops" for blue (left) and red (right), and small dragon markers between them (count the red ones and the blue ones).
+
+HEADER (top bar): battle title such as "Attacked Lv. 4 Wood", a location with coordinates, a UTC timestamp.
+
+TROOP FORMATION — read only from screenshots where the left sidebar highlights "Troop Formation" (its circle is lit blue). The blue (left) player and red (right) player names are at the top, each with troop type and a total "troops / max". Below are three columns: Left Flank, Vanguard, Right Flank. Each column has two dragon cards: the card on a RED background (upper) belongs to the red side, the card on a BLUE background (lower) to the blue side. For each card read:
+- name (big capitals) and level (number on the portrait badge);
+- stars: the row of 5 stars under the badge. Count RED stars and YELLOW (gold) stars separately;
+- the troop icon next to the name: its troop type (spear = Spearmen, etc.) and whether the icon is GREEN (affinity "+") or RED (affinity "-");
+- the bonus line under the card, e.g. "+20% to Dragon Stats".
+Ignore the per-dragon troop numbers on these cards.
+
+PREPARATIONS — read only from screenshots where the left sidebar highlights "Preparations". One panel per side (BLUE and RED, each headed by a commander or player name in brackets) listing bonus lines "[ Label ] (arrow value%). Description." (arrow green-up or red-down; some lines have no value).
+
+ROUNDS — read wherever a round panel is visible (the sidebar can lag here): each side's troop type, "troops / max troops" for blue (left) and red (right), and the small dragon markers between them (count the red ones and the blue ones).
+
 Reply with ONLY this JSON (use null where not visible, [] for none):
 {"header":{"title":string|null,"location":string|null,"timestampUtc":string|null},
  "commanders":{"blue":string|null,"red":string|null},
+ "dragons":[{"side":"blue"|"red","lane":"left"|"vanguard"|"right","name":string,"level":number|null,"redStars":number|null,"yellowStars":number|null,"troopType":string|null,"affinity":"+"|"-"|null,"statBonus":string|null}],
  "modifiers":[{"side":"blue"|"red","label":"text inside the brackets, e.g. Hunter: Damage vs RSS Defenders","value":number|null,"unit":"%"|null,"arrow":"up"|"down"|null,"description":"the sentence after the value"}],
  "rounds":[{"round":number,"blue":{"troopType":string|null,"troops":number|null,"max":number|null,"dragonMarkers":number|null},"red":{"troopType":string|null,"troops":number|null,"max":number|null,"dragonMarkers":number|null}}],
- "formation":[{"side":"blue"|"red","text":"any troop-formation line, dragon names, stars, levels"}],
+ "formation":[{"side":"blue"|"red","text":"any other Troop Formation text that doesn't fit dragons"}],
  "other":["any other readable text that fits none of the above"]}
 Numbers are plain JSON numbers (31546, not "31,546").`;
 

@@ -152,6 +152,31 @@ const roundSide = v.object({
   max: nullableNumber,
   dragonMarkers: nullableNumber,
 });
+// Per-dragon battle stats. Not on the Troop Formation screen; a deeper
+// per-dragon report screen has them, so these are placeholders (null) until
+// that screen is read too.
+const dragonBattleStats = v.object({
+  totalKills: nullableNumber,
+  endingTroops: nullableNumber,
+  commandKills: nullableNumber, // kills from the dragon's Command
+  troopsRecovered: nullableNumber, // troops this dragon's recovery restored
+  basicAttackKills: nullableNumber,
+  basicAttacks: nullableNumber, // number of basic attacks made
+});
+// One dragon slot from the Troop Formation screen.
+const battleDragon = v.object({
+  side: battleSide,
+  lane: v.union(v.literal("left"), v.literal("vanguard"), v.literal("right")),
+  name: v.string(), // matched to the catalog's spelling where possible
+  level: nullableNumber,
+  stars: nullableNumber, // 1-10: yellow stars count 1-5, red stars count 6-10
+  redStars: nullableNumber,
+  yellowStars: nullableNumber,
+  troopType: nullableString,
+  affinity: v.union(v.literal("+"), v.literal("-"), v.null()), // green / red troop icon
+  statBonus: nullableString, // e.g. "+20% to Dragon Stats"
+  stats: dragonBattleStats,
+});
 export const battleReportFields = {
   header: v.object({ title: nullableString, location: nullableString, timestampUtc: nullableString }),
   commanders: v.object({ blue: nullableString, red: nullableString }),
@@ -167,6 +192,10 @@ export const battleReportFields = {
     })
   ),
   rounds: v.array(v.object({ round: v.number(), blue: roundSide, red: roundSide })),
+  // Troop Formation screen, one entry per side × lane. Optional so records
+  // saved before schema 2 stay valid.
+  dragons: v.optional(v.array(battleDragon)),
+  // Any formation text that didn't fit `dragons`.
   formation: v.array(v.object({ side: battleSide, text: v.string() })),
   other: v.array(v.string()),
   // Hand-entered tags: which side is the player, the result, and the dragons each side ran.
