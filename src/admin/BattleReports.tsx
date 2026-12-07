@@ -15,6 +15,7 @@ import {
   merge,
   norm,
   scanVideo,
+  startOf,
   toBase64Jpeg,
   toBlob,
   upright,
@@ -276,7 +277,7 @@ export function BattleReports() {
   }
 
   function openSaved(s: SavedRow) {
-    setRecord({ header: s.header, commanders: s.commanders, modifiers: s.modifiers, rounds: s.rounds, dragons: s.dragons ?? [], formation: s.formation, other: s.other });
+    setRecord({ header: s.header, commanders: s.commanders, start: s.start, modifiers: s.modifiers, rounds: s.rounds, dragons: s.dragons ?? [], formation: s.formation, other: s.other });
     setTab(s.dragons?.length ? "formation" : "prep");
     setSource(s.source);
     setMeta(s.meta as BattleMeta);
@@ -673,10 +674,13 @@ function RoundsView({ record }: { record: BattleRecord }) {
   const n = Math.max(1, ...rs.map((r) => r.round));
   const x = (i: number) => Lp + (i / n) * (W - Lp - Rp);
   const y = (p: number) => T + (1 - p) * (H - T - B);
+  const start = { blue: startOf(record, "blue"), red: startOf(record, "red") };
   const line = (s: Side, color: string) => {
-    const max = rs.find((r) => r[s].max)?.[s].max;
+    const max = start[s]?.max ?? rs.find((r) => r[s].max)?.[s].max;
     if (!max) return null;
-    const pts: [number, number][] = [[0, 1], ...rs.filter((r) => r[s].troops != null).map((r) => [r.round, r[s].troops! / max] as [number, number])];
+    // Start at the troops the side actually brought (an under-stocked army starts below 100%).
+    const p0 = start[s]?.troops != null ? start[s]!.troops! / max : 1;
+    const pts: [number, number][] = [[0, p0], ...rs.filter((r) => r[s].troops != null).map((r) => [r.round, r[s].troops! / max] as [number, number])];
     return (
       <g>
         <polyline fill="none" stroke={color} strokeWidth={2.5} points={pts.map(([i, p]) => `${x(i)},${y(p)}`).join(" ")} />
@@ -688,7 +692,7 @@ function RoundsView({ record }: { record: BattleRecord }) {
   };
   const fmt = (v: number | null) => (v == null ? "—" : v.toLocaleString());
   const lost = (i: number, s: Side) => {
-    const prev = i ? rs[i - 1][s].troops : rs[i][s].max;
+    const prev = i ? rs[i - 1][s].troops : (start[s]?.troops ?? rs[i][s].max);
     const cur = rs[i][s].troops;
     return prev != null && cur != null ? (prev - cur).toLocaleString() : "";
   };
@@ -722,14 +726,26 @@ function RoundsView({ record }: { record: BattleRecord }) {
             </tr>
           </thead>
           <tbody>
+            {(start.blue || start.red) && (
+              <tr className="border-b border-neutral-900 tabular-nums text-neutral-400">
+                <td className="px-2 py-1">Start</td>
+                <td className="px-2 py-1">{start.blue?.troopType ?? ""} <span className="text-xs">{start.blue?.advantage ?? ""}</span></td>
+                <td className="whitespace-nowrap px-2 py-1 text-right text-sky-300">{fmt(start.blue?.troops ?? null)} / {fmt(start.blue?.max ?? null)}</td>
+                <td className="px-2 py-1" />
+                <td className="px-2 py-1">{start.red?.troopType ?? ""} <span className="text-xs">{start.red?.advantage ?? ""}</span></td>
+                <td className="whitespace-nowrap px-2 py-1 text-right text-rose-300">{fmt(start.red?.troops ?? null)} / {fmt(start.red?.max ?? null)}</td>
+                <td className="px-2 py-1" />
+                <td className="px-2 py-1" />
+              </tr>
+            )}
             {rs.map((r, i) => (
               <tr key={r.round} className="border-b border-neutral-900 tabular-nums">
                 <td className="px-2 py-1">{r.round}</td>
                 <td className="px-2 py-1">{r.blue.troopType ?? ""}</td>
-                <td className="px-2 py-1 text-right text-sky-300">{fmt(r.blue.troops)} / {fmt(r.blue.max)}</td>
+                <td className="whitespace-nowrap px-2 py-1 text-right text-sky-300">{fmt(r.blue.troops)} / {fmt(r.blue.max)}</td>
                 <td className="px-2 py-1 text-right">{lost(i, "blue")}</td>
                 <td className="px-2 py-1">{r.red.troopType ?? ""}</td>
-                <td className="px-2 py-1 text-right text-rose-300">{fmt(r.red.troops)} / {fmt(r.red.max)}</td>
+                <td className="whitespace-nowrap px-2 py-1 text-right text-rose-300">{fmt(r.red.troops)} / {fmt(r.red.max)}</td>
                 <td className="px-2 py-1 text-right">{lost(i, "red")}</td>
                 <td className="px-2 py-1 text-right">{r.blue.dragonMarkers ?? "—"} / {r.red.dragonMarkers ?? "—"}</td>
               </tr>
@@ -892,9 +908,15 @@ function SavedList({
       "dragonfire-rounds.csv",
       csv([
         ["battle", "title", "kind", "result", "round", "blue_troop", "blue_troops", "blue_max", "blue_dragons", "red_troop", "red_troops", "red_max", "red_dragons"],
-        ...rows.flatMap((s) =>
-          s.rounds.map((r) => [s._id, s.header.title, s.meta.kind, s.meta.result, r.round, r.blue.troopType, r.blue.troops, r.blue.max, r.blue.dragonMarkers, r.red.troopType, r.red.troops, r.red.max, r.red.dragonMarkers])
-        ),
+        ...rows.flatMap((s) => {
+          // round 0 = the troops each side started with
+          const b = startOf(s, "blue"), r0 = startOf(s, "red");
+          const zero = b || r0 ? [[s._id, s.header.title, s.meta.kind, s.meta.result, 0, b?.troopType, b?.troops, b?.max, null, r0?.troopType, r0?.troops, r0?.max, null]] : [];
+          return [
+            ...zero,
+            ...s.rounds.map((r) => [s._id, s.header.title, s.meta.kind, s.meta.result, r.round, r.blue.troopType, r.blue.troops, r.blue.max, r.blue.dragonMarkers, r.red.troopType, r.red.troops, r.red.max, r.red.dragonMarkers]),
+          ];
+        }),
       ])
     );
   return (

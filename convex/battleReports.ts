@@ -29,7 +29,7 @@ Transcribe exactly what is visible. Read digits carefully: decimals like 22.965%
 
 HEADER (top bar): battle title such as "Attacked Lv. 4 Wood", a location with coordinates, a UTC timestamp.
 
-TROOP FORMATION — read only from screenshots where the left sidebar highlights "Troop Formation" (its circle is lit blue). The blue (left) player and red (right) player names are at the top, each with troop type and a total "troops / max". Below are three columns: Left Flank, Vanguard, Right Flank. Each column has two dragon cards: the card on a RED background (upper) belongs to the red side, the card on a BLUE background (lower) to the blue side. For each card read:
+TROOP FORMATION — read only from screenshots where the left sidebar highlights "Troop Formation" (its circle is lit blue). The blue (left) player and red (right) player names are at the top. Under each name is the side's army bar: troop type, an optional "Advantage (+7% DMG)" / "Disadvantage (-7% DMG)" tag, and "troops / max" — the troops the side STARTED the battle with (can be less than max). Put these in "start". Below are three columns: Left Flank, Vanguard, Right Flank. Each column has two dragon cards: the card on a RED background (upper) belongs to the red side, the card on a BLUE background (lower) to the blue side. For each card read:
 - name (big capitals) and level (number on the portrait badge);
 - stars: the row of 5 stars under the badge. Count RED stars and YELLOW (gold) stars separately;
 - the troop icon next to the name: its troop type (spear = Spearmen, etc.) and whether the icon is GREEN (affinity "+") or RED (affinity "-");
@@ -43,6 +43,7 @@ ROUNDS — read wherever a round panel is visible (the sidebar can lag here): ea
 Reply with ONLY this JSON (use null where not visible, [] for none):
 {"header":{"title":string|null,"location":string|null,"timestampUtc":string|null},
  "commanders":{"blue":string|null,"red":string|null},
+ "start":{"blue":{"troopType":string|null,"troops":number|null,"max":number|null,"advantage":string|null},"red":{...same}},
  "dragons":[{"side":"blue"|"red","lane":"left"|"vanguard"|"right","name":string,"level":number|null,"redStars":number|null,"yellowStars":number|null,"troopType":string|null,"affinity":"+"|"-"|null,"statBonus":string|null}],
  "modifiers":[{"side":"blue"|"red","label":"text inside the brackets, e.g. Hunter: Damage vs RSS Defenders","value":number|null,"unit":"%"|null,"arrow":"up"|"down"|null,"description":"the sentence after the value"}],
  "rounds":[{"round":number,"blue":{"troopType":string|null,"troops":number|null,"max":number|null,"dragonMarkers":number|null},"red":{"troopType":string|null,"troops":number|null,"max":number|null,"dragonMarkers":number|null}}],

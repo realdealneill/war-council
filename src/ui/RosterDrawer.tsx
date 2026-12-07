@@ -34,6 +34,8 @@ export interface RosterDrawerProps {
   inRoster: Set<string>;
   onChange: (id: string, patch: RosterPatch) => void;
   onBulk: (action: "addAll" | "removeAll" | "activateAll" | "benchAll", ids: string[]) => void;
+  /** Dragons in "My formations": left out of recommendations without being benched. */
+  reserved?: Set<string>;
 }
 
 function StarInput({ value, onChange, label }: { value: number; onChange: (n: number) => void; label: string }) {
@@ -130,7 +132,7 @@ function HabitSwitches({ dragon, habits, onChange }: { dragon: Dragon; habits: D
 }
 
 /** Slide-over roster customizer. Non-modal on desktop (the page stays live beside it); full-screen sheet on phones. */
-export function RosterDrawer({ open, onClose, dragons, habits, inRoster, onChange, onBulk }: RosterDrawerProps) {
+export function RosterDrawer({ open, onClose, dragons, habits, inRoster, onChange, onBulk, reserved }: RosterDrawerProps) {
   const [q, setQ] = React.useState("");
   const [rarity, setRarity] = React.useState<Rarity | "any">("any");
   const [role, setRole] = React.useState<Role | "any">("any");
@@ -212,6 +214,11 @@ export function RosterDrawer({ open, onClose, dragons, habits, inRoster, onChang
                   <div className="flex items-baseline gap-2">
                     <DragonName dragon={d} className={cx("truncate text-sm", !inR && "opacity-70")} />
                     <span className="tnum text-xs text-ink-muted">{fmtInt(d.power)}</span>
+                    {reserved?.has(d.id) && (
+                      <span className="flex items-center gap-0.5 rounded-sm bg-pos/12 px-1 text-[10px] font-semibold uppercase tracking-wide text-pos" title="In My formations: left out of recommendations until released">
+                        <Icon name="lock" size={9} /> Reserved
+                      </span>
+                    )}
                   </div>
                   <div className="mt-0.5 flex items-center gap-1.5 text-[11px] text-ink-faint">
                     <RarityBadge rarity={d.rarity} compact />

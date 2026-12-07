@@ -141,7 +141,13 @@ export function searchDisjointFormations(
   return finish(pool, ctx, emphasis, vanguards.length, ranked.length, picked);
 }
 
-/** Best `take` different trios that include `focus`, ranked by power score. Same seatings as formationsWithCount(). */
+/**
+ * Best `take` different trios that include `focus`, ranked by power score.
+ * The focus dragon is tried in every seat: in the Vanguard whatever its role
+ * (you asked to build around it), and on either flank beside any recommended
+ * Vanguard — so a healer like Velar can sit on a flank behind a stronger
+ * tank. Each trio keeps only its best seating. Same seatings as formationsWithCount().
+ */
 export function searchFormationsWith(
   pool: Dragon[],
   isRecommendedVanguard: (d: Dragon) => boolean,
@@ -153,11 +159,10 @@ export function searchFormationsWith(
 ): DraftSearch {
   const others = pool.filter((d) => d.id !== focus.id);
   const vanguards = others.filter(isRecommendedVanguard);
-  const focusLeads = isRecommendedVanguard(focus);
   const n = others.length;
-  const total = (focusLeads ? n * (n - 1) : 0) + vanguards.length * 2 * (n - 1);
+  const total = n * (n - 1) + vanguards.length * 2 * (n - 1);
   const ranked = rankByPower(ctx, emphasis, total, onProgress, (add) => {
-    if (focusLeads) for (const left of others) for (const right of others) if (left !== right) add(left, focus, right);
+    for (const left of others) for (const right of others) if (left !== right) add(left, focus, right);
     for (const vanguard of vanguards)
       for (const other of others) {
         if (other === vanguard) continue;
@@ -174,5 +179,5 @@ export function searchFormationsWith(
     picked.push(hit);
     if (picked.length === take) break;
   }
-  return finish(pool, ctx, emphasis, vanguards.length + (focusLeads ? 1 : 0), ranked.length, picked);
+  return finish(pool, ctx, emphasis, vanguards.length + 1, ranked.length, picked);
 }

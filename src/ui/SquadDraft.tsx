@@ -104,11 +104,15 @@ export interface SquadCardProps {
   opened?: boolean;
   onOpen?: (s: Squad) => void;
   onDetails?: (s: Squad) => void;
+  /** Ids already in "My formations". */
+  reserved?: Set<string>;
+  onReserve?: (s: Squad) => void;
 }
 
-export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDetails }: SquadCardProps) {
+export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDetails, reserved, onReserve }: SquadCardProps) {
   const boosted = squad.members.filter((m) => m.troopBonus).length;
-  const missing = squad.members.filter((m) => unavailable?.has(m.dragon.id));
+  const isReserved = squad.members.every((m) => reserved?.has(m.dragon.id));
+  const missing = isReserved ? [] : squad.members.filter((m) => unavailable?.has(m.dragon.id));
   return (
     <article className={cx("relative flex min-w-0 snap-start flex-col rounded-lg border bg-surface-raised", opened ? "border-pos/60" : "border-line", stale && "opacity-80")}>
       {stale && (
@@ -205,7 +209,17 @@ export function SquadCard({ squad, max, stale, unavailable, opened, onOpen, onDe
           {opened ? "Open again" : "Open in builder"} <Icon name="arrow" size={12} />
         </Button>
         <Button size="sm" variant="ghost" onClick={() => onDetails?.(squad)}>Stat details</Button>
-        {!!missing.length && <span className="ml-auto text-[11px] text-neg">{missing.map((m) => m.dragon.name).join(", ")} benched</span>}
+        {isReserved ? (
+          <span className="ml-auto flex items-center gap-1 text-[11px] font-semibold text-pos"><Icon name="lock" size={11} /> Reserved</span>
+        ) : missing.length ? (
+          <span className="ml-auto text-[11px] text-neg">{missing.map((m) => m.dragon.name).join(", ")} {missing.some((m) => reserved?.has(m.dragon.id)) ? "unavailable" : "benched"}</span>
+        ) : (
+          onReserve && (
+            <Button size="sm" variant="ghost" className="ml-auto" onClick={() => onReserve(squad)} title="Add to My formations and leave these dragons out of other recommendations">
+              <Icon name="lock" size={12} /> Reserve
+            </Button>
+          )
+        )}
       </footer>
     </article>
   );
@@ -238,6 +252,8 @@ export interface SquadDraftPanelProps {
   onDetails: (s: Squad) => void;
   openedRank?: number | null;
   unavailable?: Set<string>;
+  reserved?: Set<string>;
+  onReserve?: (s: Squad) => void;
 }
 
 const COUNT_WORD = ["No", "One", "Two", "Three", "Four", "Five", "Six", "Seven", "Eight", "Nine", "Ten"];
@@ -297,7 +313,7 @@ function ModeBar({ mode, onMode, focus, focusOptions, onFocus, take, disabled }:
 const RARITY_SHORT: Record<Dragon["rarity"], string> = { legendary: "Legendary", epic: "Epic", rare: "Rare", mythic: "Mythic" };
 
 /** The squad draft, rated on combat stats beside the power score. Manual run only. */
-export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, onMode, focus, focusOptions, onFocus, collapsed, onToggle, onRun, onCancel, onOpen, onDetails, openedRank, unavailable }: SquadDraftPanelProps) {
+export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, onMode, focus, focusOptions, onFocus, collapsed, onToggle, onRun, onCancel, onOpen, onDetails, openedRank, unavailable, reserved, onReserve }: SquadDraftPanelProps) {
   const draft = status.kind === "ready" || status.kind === "stale" ? status.draft : null;
   const stale = status.kind === "stale";
   const work = `${nf.format(space.formations)} formations × ${space.troops} troops`;
@@ -362,16 +378,16 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
               </>
             ) : focus ? (
               <>
-                The <span className="font-semibold">{take} best formations that include {focus.name}</span>, in any seat it can take. Each is a different trio of dragons: the same three reseated don't count twice.
+                The <span className="font-semibold">{take} best formations that include {focus.name}</span>, tried in the Vanguard and on either flank. Each trio of dragons shows once, in its best seating.
               </>
             ) : (
-              <>Pick a dragon to see the {take} best formations built around it, in any seat it can take.</>
+              <>Pick a dragon to see the {take} best formations built around it, tried in the Vanguard and on either flank.</>
             )}
           </p>
           <ul className="mt-2 flex flex-wrap gap-x-5 gap-y-1 text-[12px] text-ink-muted">
             <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Ranked by power score at the current emphasis — the Vanguard page's math</li>
             <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Combat stats (Strength, Instinct, Intelligence, Initiative) shown alongside</li>
-            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> Vanguard seat: tanks &amp; champions ({space.vanguards} active)</li>
+            <li className="flex items-center gap-1.5"><Icon name="check" size={12} className="text-ink-faint" /> {mode === "with" && focus ? <>Vanguard seat: {focus.name}, or a tank or champion ({space.vanguards} active)</> : <>Vanguard seat: tanks &amp; champions ({space.vanguards} active)</>}</li>
           </ul>
         </div>
         <div className="flex flex-col items-start gap-1 @[760px]:items-end">
@@ -411,7 +427,7 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
         {d.focus ? (
           <p className="mb-3 flex flex-wrap items-center gap-x-2 gap-y-1 text-[12px] text-ink-muted">
             <span className="font-semibold text-ink">{countWord(n)} formation{n === 1 ? "" : "s"} with {d.focus.name}</span>
-            <span>· each a different trio, {d.focus.name} in whichever seat scores best</span>
+            <span>· each trio once, {d.focus.name} in whichever seat scores best</span>
             <span>· <span className="text-pos">+20%</span> marks who likes the troop</span>
             {n < take && <span className="text-neg">· the roster has no more legal formations with {d.focus.name}</span>}
           </p>
@@ -425,7 +441,7 @@ export function SquadDraftPanel({ status, space, estimateMs, now, take, mode, on
         )}
         <div className="-mx-4 grid snap-x snap-mandatory auto-cols-[86%] grid-flow-col gap-3 overflow-x-auto px-4 pb-1 @[640px]:mx-0 @[640px]:auto-cols-auto @[640px]:grid-flow-row @[640px]:grid-cols-2 @[640px]:overflow-visible @[640px]:px-0 @[1000px]:grid-cols-3">
           {d.squads.map((s) => (
-            <SquadCard key={s.rank} squad={s} max={max} stale={stale} unavailable={unavailable} opened={openedRank === s.rank} onOpen={onOpen} onDetails={onDetails} />
+            <SquadCard key={s.rank} squad={s} max={max} stale={stale} unavailable={unavailable} opened={openedRank === s.rank} onOpen={onOpen} onDetails={onDetails} reserved={reserved} onReserve={onReserve} />
           ))}
         </div>
         <p className="mt-3 text-[11px] leading-4 text-ink-faint">

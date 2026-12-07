@@ -26,6 +26,8 @@ import { FormationBoard, LinkLegend } from "./ui/FormationBoard";
 import { Icon } from "./ui/Icon";
 import { CandidateTabs, EmphasisFan, FlankCandidateList, PairRecommendations, pairKey } from "./ui/Rankings";
 import { HABIT_UNLOCK, RosterDrawer, type RosterPatch } from "./ui/RosterDrawer";
+import { ReservedBar } from "./ui/ReservedBar";
+import { useReservations } from "./hooks/useReservations";
 import { SkillDetail } from "./ui/SkillDetail";
 import { SquadDetail, SquadDraftPanel, TroopLockBanner, type DraftMode } from "./ui/SquadDraft";
 import { VanguardHero } from "./ui/VanguardHero";
@@ -110,6 +112,8 @@ function App() {
   // Every catalog dragon starts in the roster; this tracks the ones taken out,
   // plus per-dragon edits. Saved in this browser (useSavedRoster).
   const { removed, setRemoved, overrides, setOverrides } = useSavedRoster();
+  // "My formations": reserved trios, left out of the pool below until released.
+  const { reservations, reservedIds, reserve, release, clearAll } = useReservations();
   const [controls, setControls] = React.useState<Controls>({ emphasis: 1, habitLevel: 5 });
   const [vgId, setVgId] = React.useState<string | null>(null);
   const [leftId, setLeftId] = React.useState<string | null>(null);
@@ -162,7 +166,7 @@ function App() {
     [dragons, loadout, overrides]
   );
   const inRoster = React.useMemo(() => new Set(dragons.filter((d) => !removed.has(d.id)).map((d) => d.id)), [dragons, removed]);
-  const pool = React.useMemo(() => dragons.filter((d) => inRoster.has(d.id) && d.active !== false), [dragons, inRoster]);
+  const pool = React.useMemo(() => dragons.filter((d) => inRoster.has(d.id) && d.active !== false && !reservedIds.has(d.id)), [dragons, inRoster, reservedIds]);
   // ---- squad draft: ranked by the same power score as the Vanguard page
   // (engine/draftSearch.ts), with the four-stat rating from engine/sheetRating.ts alongside
   // "top": the best DRAFT_TAKE squads with no dragon shared. "with": the best
@@ -185,7 +189,7 @@ function App() {
       ? "Waiting for habit data to finish loading"
       : pool.length < 3
         ? `Needs 3 active dragons — ${pool.length} active`
-        : draftSpace.vanguards === 0
+        : draftMode === "top" && draftSpace.vanguards === 0
           ? "No active tank or champion for the Vanguard seat"
           : draftMode === "with" && !focusId
             ? "Pick a dragon to draft around"
@@ -199,9 +203,11 @@ function App() {
     if (!draftBasis) return [];
     const out: string[] = [];
     const current = new Map(pool.map((d) => [d.id, d]));
+    const reservedSquad = new Set((draft?.squads ?? []).filter((s) => s.members.every((m) => reservedIds.has(m.dragon.id))).flatMap((s) => s.members.map((m) => m.dragon.id)));
     for (const [id, was] of draftBasis.pool) {
       const d = current.get(id);
-      if (!d) out.push(`${was.name} ${removed.has(id) ? "removed" : "benched"}`);
+      if (!d && reservedSquad.has(id)) continue;
+      if (!d) out.push(`${was.name} ${removed.has(id) ? "removed" : reservedIds.has(id) ? "reserved" : "benched"}`);
       else {
         if (d.starRank !== was.starRank) out.push(`${was.name} ★${was.starRank} → ★${d.starRank}`);
         if (basesOf(d) !== was.bases) out.push(`${was.name} base stats edited`);
@@ -214,7 +220,7 @@ function App() {
     if (controls.emphasis !== draftBasis.emphasis) out.push(`Emphasis ${draftBasis.emphasis.toFixed(2)}× → ${controls.emphasis.toFixed(2)}×`);
     if (skills !== draftBasis.skills) out.push("Habit clause data updated");
     return out;
-  }, [draftBasis, pool, removed, overrides, loadout, controls.habitLevel, controls.emphasis, skills]);
+  }, [draftBasis, draft, pool, removed, reservedIds, overrides, loadout, controls.habitLevel, controls.emphasis, skills]);
   const draftStatus: DraftStatus = draftWorker.progress
     ? { kind: "running", ...draftWorker.progress }
     : draft && draftChanges.length
@@ -414,6 +420,27 @@ function App() {
     setHoverPair(null);
     setHoverCand(null);
   };
+  // Reserve a trio: it joins "My formations", its dragons leave the pool, and
+  // the board clears so the next search starts from what's left.
+  const reserveTrio = (ids: [string, string, string], troop: TroopType | null, score: number | null) => {
+    reserve(ids, troop, score);
+    setVgId(null);
+    setLeftId(null);
+    setRightId(null);
+    setLock(null);
+    setHoverPair(null);
+    setHoverCand(null);
+    setSquadDetail(null);
+  };
+  const editReservation = (r: { key: string; ids: [string, string, string] }) => {
+    release(r.key);
+    setVgId(r.ids[1]);
+    setLeftId(r.ids[0]);
+    setRightId(r.ids[2]);
+    setPicking(false);
+    setLock(null);
+    window.scrollTo({ top: 0 });
+  };
   const swap = () => {
     setLeftId(rightId);
     setRightId(leftId);
@@ -519,7 +546,7 @@ function App() {
     body = (
       <div className="mx-auto max-w-lg rounded-lg border border-dashed border-line-strong bg-surface px-6 py-12 text-center">
         <Icon name="roster" size={28} className="mx-auto text-ink-muted" />
-        <h1 className="mt-3 font-display text-2xl font-semibold text-ink">{inRoster.size === 0 ? "Your roster is empty" : "Every dragon is benched"}</h1>
+        <h1 className="mt-3 font-display text-2xl font-semibold text-ink">{inRoster.size === 0 ? "Your roster is empty" : reservations.length ? "Every available dragon is reserved or benched" : "Every dragon is benched"}</h1>
         <p className="mt-2 text-sm text-ink-muted">
           Recommendations only use dragons in your roster that are marked active. Add the dragons you own, set their star rank, and the builder ranks formations from them — the squad draft needs at least 3 active dragons too.
         </p>
@@ -611,8 +638,24 @@ function App() {
                   </Button>
                 )}
                 {!focusIsPlaced && focus && !hoverCand && !hoverPair && (
-                  <Button size="sm" variant="primary" onClick={placeFocus}>
+                  <Button size="sm" variant="primary" onClick={placeFocus} title="Put this previewed formation on the board as your selection, to inspect or adjust it. Doesn't change your roster.">
                     Place this formation
+                  </Button>
+                )}
+                {focus && !hoverCand && !hoverPair && focus.placement.left && focus.placement.right && focus.placement.vanguard && (
+                  <Button
+                    size="sm"
+                    variant={focusIsPlaced ? "primary" : "quiet"}
+                    title="Add this formation to My formations and leave its three dragons out of every other recommendation and draft"
+                    onClick={() =>
+                      reserveTrio(
+                        [focus.placement.left!.id, focus.placement.vanguard!.id, focus.placement.right!.id],
+                        lock && lockSeatsIntact && lock.locked ? lock.troop : focus.troopType,
+                        focus.score
+                      )
+                    }
+                  >
+                    <Icon name="lock" size={12} /> Reserve
                   </Button>
                 )}
               </div>
@@ -742,6 +785,20 @@ function App() {
       onDetails={setSquadDetail}
       openedRank={lockSeatsIntact && lock!.draftKey === draftKey ? lock!.rank : null}
       unavailable={unavailable}
+      reserved={reservedIds}
+      onReserve={(sq) => {
+        const [l, v, r] = sq.members.map((m) => m.dragon.id);
+        reserveTrio([l, v, r], sq.troop, sq.power.score);
+      }}
+    />
+  );
+  const reservedBar = (
+    <ReservedBar
+      reservations={reservations}
+      dragonById={(id) => uiDragons.find((d) => d.id === id) ?? null}
+      onRelease={release}
+      onEdit={editReservation}
+      onClearAll={clearAll}
     />
   );
 
@@ -751,14 +808,18 @@ function App() {
       <main className="@container mx-auto max-w-[1600px] px-4 py-5 transition-[padding] md:px-6" style={rosterOpen && wide ? { paddingRight: 624 } : undefined}>
         {showDraft ? (
           <div className="flex flex-col gap-5">
+            {reservedBar}
             {draftPanel}
             {body}
           </div>
         ) : (
-          body
+          <div className="flex flex-col gap-5">
+            {reservedBar}
+            {body}
+          </div>
         )}
       </main>
-      <RosterDrawer open={rosterOpen} onClose={() => setRosterOpen(false)} dragons={uiDragons} habits={habitsById} inRoster={inRoster} onChange={patch} onBulk={bulk} />
+      <RosterDrawer open={rosterOpen} onClose={() => setRosterOpen(false)} dragons={uiDragons} habits={habitsById} inRoster={inRoster} onChange={patch} onBulk={bulk} reserved={reservedIds} />
       {squadDetail && (
         <SquadDetail
           squad={squadDetail}

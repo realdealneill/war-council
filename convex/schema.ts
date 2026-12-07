@@ -177,6 +177,14 @@ const battleDragon = v.object({
   statBonus: nullableString, // e.g. "+20% to Dragon Stats"
   stats: dragonBattleStats,
 });
+// Each side's army as it entered the battle: the bar at the top of Troop
+// Formation ("20,018 / 37,435"). Can be below max when a side wasn't stocked.
+const startSide = v.object({
+  troopType: nullableString,
+  troops: nullableNumber,
+  max: nullableNumber,
+  advantage: nullableString, // e.g. "Advantage (+7% DMG)"
+});
 export const battleReportFields = {
   header: v.object({ title: nullableString, location: nullableString, timestampUtc: nullableString }),
   commanders: v.object({ blue: nullableString, red: nullableString }),
@@ -191,6 +199,7 @@ export const battleReportFields = {
       description: v.string(),
     })
   ),
+  start: v.optional(v.object({ blue: startSide, red: startSide })),
   rounds: v.array(v.object({ round: v.number(), blue: roundSide, red: roundSide })),
   // Troop Formation screen, one entry per side × lane. Optional so records
   // saved before schema 2 stay valid.

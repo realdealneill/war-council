@@ -74,10 +74,18 @@ export interface Modifier {
   arrow: "up" | "down" | null;
   description: string;
 }
+export interface StartSide {
+  troopType: string | null;
+  troops: number | null;
+  max: number | null;
+  advantage: string | null;
+}
 export interface BattleRecord {
   header: { title: string | null; location: string | null; timestampUtc: string | null };
   commanders: { blue: string | null; red: string | null };
   modifiers: Modifier[];
+  /** Troops each side started with (Troop Formation bar). Optional: older records lack it. */
+  start?: { blue: StartSide; red: StartSide };
   rounds: { round: number; blue: RoundSide; red: RoundSide }[];
   dragons: BattleDragon[];
   formation: { side: Side; text: string }[];
@@ -309,6 +317,27 @@ export function emptyRecord(): BattleRecord {
 }
 
 const emptySide = (): RoundSide => ({ troopType: null, troops: null, max: null, dragonMarkers: null });
+const emptyStart = (): StartSide => ({ troopType: null, troops: null, max: null, advantage: null });
+
+/**
+ * Starting troops for a side: the structured `start` when read, else
+ * recovered from a formation text line like "Shieldbearers Advantage (+7% DMG)
+ * 20,018/37,435" (records read before `start` existed).
+ */
+export function startOf(rec: Pick<BattleRecord, "start" | "formation">, side: Side): StartSide | null {
+  const s = rec.start?.[side];
+  if (s?.troops != null) return s;
+  for (const f of rec.formation) {
+    if (f.side !== side) continue;
+    const m = f.text.match(/([\d,]+)\s*\/\s*([\d,]+)/);
+    if (!m) continue;
+    const troops = Number(m[1].replace(/,/g, "")), max = Number(m[2].replace(/,/g, ""));
+    if (!Number.isFinite(troops) || !Number.isFinite(max) || troops > max) continue;
+    const adv = f.text.match(/(Dis)?[Aa]dvantage\s*\([^)]*\)/);
+    return { troopType: f.text.trim().split(/\s+/)[0] || null, troops, max, advantage: adv ? adv[0] : null };
+  }
+  return null;
+}
 const num = (x: unknown): number | null => {
   if (typeof x === "number") return Number.isFinite(x) ? x : null;
   if (x == null) return null;
@@ -360,6 +389,17 @@ export function merge(rec: BattleRecord, part: any): BattleRecord {
     }
   }
   rec.rounds.sort((a, b) => a.round - b.round);
+
+  for (const s of ["blue", "red"] as const) {
+    const src = part.start?.[s];
+    if (!src || typeof src !== "object") continue;
+    rec.start ??= { blue: emptyStart(), red: emptyStart() };
+    const cur = rec.start[s];
+    if (cur.troopType == null && src.troopType) cur.troopType = String(src.troopType);
+    cur.troops ??= num(src.troops);
+    cur.max ??= num(src.max);
+    if (cur.advantage == null && src.advantage) cur.advantage = String(src.advantage);
+  }
 
   // One dragon per side × lane; later sightings only fill fields still null.
   rec.dragons ??= [];

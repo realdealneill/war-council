@@ -1137,8 +1137,8 @@ export function searchDisjointSheetFormations(
 }
 
 /**
- * The best formations that include `focus`, in any seat it may take (the
- * Vanguard seat only when it's a recommended Vanguard). Each hit is a
+ * The best formations that include `focus`, in any seat (the Vanguard
+ * whatever its role; flanks beside a recommended Vanguard). Each hit is a
  * different trio of dragons: a trio's best seating is kept and its other
  * seatings are skipped, so any two hits differ by at least one dragon.
  */
@@ -1152,10 +1152,9 @@ export function searchSheetFormationsWith(
 ): SheetLineupSearch {
   const others = pool.filter((d) => d.id !== focus.id);
   const vanguards = others.filter(isRecommendedVanguard);
-  const focusLeads = isRecommendedVanguard(focus);
   const total = formationsWithCount(pool, isRecommendedVanguard, focus);
   const hits = rankSeatings(pool, ctx, total, onProgress, (add) => {
-    if (focusLeads) for (const left of others) for (const right of others) if (left !== right) add(left, focus, right);
+    for (const left of others) for (const right of others) if (left !== right) add(left, focus, right);
     for (const vanguard of vanguards)
       for (const other of others) {
         if (other === vanguard) continue;
@@ -1172,7 +1171,7 @@ export function searchSheetFormationsWith(
     picked.push(hit);
     if (picked.length === take) break;
   }
-  return finish(pool, ctx, vanguards.length + (focusLeads ? 1 : 0), hits.length, picked);
+  return finish(pool, ctx, vanguards.length + 1, hits.length, picked);
 }
 
 /** Exactly how many seatings searchDisjointSheetFormations() scores: V × (n−1) × (n−2). */
@@ -1181,11 +1180,11 @@ export function disjointFormationCount(pool: Dragon[], isRecommendedVanguard: (d
   return n >= 3 ? pool.filter(isRecommendedVanguard).length * (n - 1) * (n - 2) : 0;
 }
 
-/** Exactly how many seatings searchSheetFormationsWith() scores for `focus`. */
+/** Exactly how many seatings draftSearch.searchFormationsWith() scores for `focus` (it may lead whatever its role). */
 export function formationsWithCount(pool: Dragon[], isRecommendedVanguard: (d: Dragon) => boolean, focus: Dragon): number {
   const n = pool.filter((d) => d.id !== focus.id).length;
   const v = pool.filter((d) => d.id !== focus.id && isRecommendedVanguard(d)).length;
-  return (isRecommendedVanguard(focus) ? n * (n - 1) : 0) + v * 2 * (n - 1);
+  return n * (n - 1) + v * 2 * (n - 1);
 }
 
 /** Called as a search scores seatings: `done` of `total` (known before the first one). */
