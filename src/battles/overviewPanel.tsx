@@ -46,6 +46,7 @@ export function OverviewPanel({
   onJump,
   onOpenBuilder,
   compact,
+  readOnly,
 }: {
   overview: Overview | null;
   status: OverviewStatus;
@@ -57,6 +58,8 @@ export function OverviewPanel({
   onJump: (href: string) => void;
   onOpenBuilder: (trio: { left: string; vanguard: string; right: string }) => void;
   compact?: boolean;
+  /** Public share view: no writing, regenerating or out-of-date nagging. */
+  readOnly?: boolean;
 }) {
   const [, tick] = React.useState(0);
   React.useEffect(() => {
@@ -76,6 +79,7 @@ export function OverviewPanel({
         ))}
       </section>
     );
+  if (!overview && readOnly) return null;
   if (!overview)
     return (
       <section aria-label="Overview" className="flex flex-col gap-2.5 rounded-xl border border-line bg-surface p-4">
@@ -93,7 +97,7 @@ export function OverviewPanel({
   const factors = compact ? (d.factors ?? []).slice(0, 3) : (d.factors ?? []);
   return (
     <section aria-label="AI overview" className="flex flex-col gap-4">
-      {stale && (
+      {stale && !readOnly && (
         <div role="status" className="flex items-center justify-between gap-3 rounded-lg border border-neg/60 bg-neg/10 px-3 py-2.5 text-[13px] leading-[18px]">
           <span>
             <b className="text-neg">Out of date.</b> The battle or its tags changed after this was written.
@@ -212,7 +216,7 @@ export function OverviewPanel({
         <span className="tnum text-xs text-ink-faint">
           Written {new Date(overview.writtenAt).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })} · {overview.model} · {Math.round(overview.ms / 1000)} s · {(overview.inputTokens / 1000).toFixed(1)}k in / {(overview.outputTokens / 1000).toFixed(1)}k out
         </span>
-        {!stale && (
+        {!stale && !readOnly && (
           <button onClick={onWrite} disabled={!!canWrite} className="shrink-0 cursor-pointer text-xs font-semibold text-ink underline disabled:opacity-40">
             Regenerate
           </button>

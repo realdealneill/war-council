@@ -246,6 +246,9 @@ export const battleReportFields = {
   sheet: v.optional(v.id("_storage")),
   savedAt: v.number(),
   schema: v.number(),
+  // Opted in with the Share button: anyone with the /b/<id> link can view it
+  // (battleReports:getShared). Absent/false = token holders only.
+  shared: v.optional(v.boolean()),
 };
 
 export default defineSchema({

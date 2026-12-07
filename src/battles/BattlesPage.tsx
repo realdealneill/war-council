@@ -12,11 +12,12 @@ import { Icon } from "../ui/Icon";
 import { toUiDragon } from "../ui/adapt";
 import { cx } from "../ui/format";
 import { FramePicker, ReadingView, RecordGuide, TokenCard, TokenIcon, VideoPicker, errorKind, type FrameItem, type ReadState } from "./capture";
-import { guessResult, guessSide, inputHash, kindLabel, rememberHandle, useBattleToken, useMedia } from "./lib";
+import { guessResult, guessSide, inputHash, kindLabel, loadDraft, rememberHandle, storeDraft, useBattleToken, useMedia, type BattleDraft } from "./lib";
 import { buildContext, type Overview } from "./overview";
 import { OverviewPanel, type OverviewStatus } from "./overviewPanel";
 import { BattleHeader, FormationSection, PrepComparison, RawJsonEditor, RoundsSection } from "./review";
 import { ExportMenu, SavedList, type SavedRow } from "./saved";
+import { ShareButton } from "./share";
 import { EMPTY_META, batches, emptyRecord, frameSheet, merge, scanVideo, toBase64Jpeg, toBlob, upright, type BattleMeta, type BattleRecord, type Rotation } from "./scan";
 import { lanesFromDragons, TagForm, type Guess } from "./tags";
 import { ActionBar, BigButton, Card, Lbl, Notice } from "./ui";
@@ -141,6 +142,41 @@ export function BattlesPage() {
   const [ovStatus, setOvStatus] = React.useState<OverviewStatus>({ kind: "idle" });
   const [saveNote, setSaveNote] = React.useState<{ text: string; tone: "ok" | "warn" } | null>(null);
   const [confirmDelete, setConfirmDelete] = React.useState(false);
+  const [shared, setShared] = React.useState(false);
+
+  // ---- unsaved draft: restored on demand, kept in sync while unsaved
+  const [draft, setDraft] = React.useState<BattleDraft | null>(loadDraft);
+  const unsaved = !!record && !currentId && (record.modifiers.length > 0 || record.dragons.length > 0 || record.rounds.length > 0);
+  React.useEffect(() => {
+    if (!unsaved || !record) return;
+    const d = { record, meta, source, overview, at: Date.now() };
+    storeDraft(d);
+    setDraft(d);
+  }, [unsaved, record, meta, source, overview]);
+  React.useEffect(() => {
+    if (!unsaved) return;
+    const warn = (e: BeforeUnloadEvent) => e.preventDefault();
+    window.addEventListener("beforeunload", warn);
+    return () => window.removeEventListener("beforeunload", warn);
+  }, [unsaved]);
+  function resumeDraft(d: BattleDraft) {
+    setRecord(d.record);
+    setMeta(d.meta);
+    setSource(d.source);
+    setOverview((d.overview as Overview | null) ?? null);
+    setOvStatus({ kind: "idle" });
+    setGuessed(new Set());
+    setCurrentId(null);
+    setSheetId(undefined);
+    setSheetUrl(null);
+    setShared(false);
+    setSaveNote(null);
+    go("battle");
+  }
+  function discardDraft() {
+    storeDraft(null);
+    setDraft(null);
+  }
 
   // ---- reading
   const readFrames = useAction(api.battleReports.readFrames);
@@ -183,6 +219,7 @@ export function BattlesPage() {
       setCurrentId(null);
       setSheetId(undefined);
       setSheetUrl(null);
+      setShared(false);
       setOverview(null);
       setOvStatus({ kind: "idle" });
       setMeta(EMPTY_META);
@@ -253,6 +290,7 @@ export function BattlesPage() {
       const src = source ?? { video: null, frames: 0, rotation: "none", readAt: new Date().toISOString() };
       const id = await saveMut({ token, id: currentId ?? undefined, report: { ...record, meta, source: src, sheet, overview: overview ?? undefined, schema: 2 } });
       rememberHandle(record.commanders[meta.mySide]);
+      discardDraft();
       setCurrentId(id);
       setSheetId(sheet);
       setSaveNote({ text: "Saved. It now counts toward model tuning.", tone: "ok" });
@@ -284,6 +322,7 @@ export function BattlesPage() {
     setCurrentId(s._id);
     setSheetId(s.sheet);
     setSheetUrl(s.sheetUrl);
+    setShared(!!s.shared);
     setOverview((s.overview as Overview | undefined) ?? null);
     setOvStatus({ kind: "idle" });
     setConfirmDelete(false);
@@ -397,6 +436,28 @@ export function BattlesPage() {
           <h1 className="mt-1.5 font-display text-2xl font-semibold leading-[30px] text-ink">Turn a screen recording into a battle report</h1>
           <p className="mt-1.5 text-sm leading-5 text-ink-muted">The game can't export reports, so record one and we'll read it: formation, preparations and every round.</p>
         </div>
+        {draft && (
+          <Notice
+            title={`Unsaved battle: ${draft.record.header.title ?? "untitled"}`}
+            action={
+              <>
+                <button onClick={() => (unsaved ? go("battle") : resumeDraft(draft))} className="h-11 flex-1 cursor-pointer rounded-lg bg-ink px-3 text-sm font-semibold text-on-ink">Resume</button>
+                <button
+                  onClick={() => {
+                    discardDraft();
+                    if (unsaved) setRecord(null);
+                  }}
+                  className="h-11 cursor-pointer rounded-lg border border-line-strong bg-surface-raised px-4 text-sm text-ink"
+                >
+                  Discard
+                </button>
+              </>
+            }
+          >
+            Read {new Date(draft.at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" })}
+            {draft.overview ? " · overview written" : ""}. Tag and save it so it isn't lost.
+          </Notice>
+        )}
         <RecordGuide defaultOpen={!saved.length} />
         <VideoPicker onFile={openVideo} />
         <TokenCard token={token} onSave={setToken} rejected={tokenRejected} />
@@ -458,6 +519,7 @@ export function BattlesPage() {
         <RawJsonEditor record={record} onApply={setRecord} />
         {!isNew && (
           <Card className="flex flex-col gap-2 p-4">
+            <ShareButton id={currentId!} token={token} shared={shared} title={record.header.title ?? "Battle report"} onChange={setShared} />
             <div className={cx("grid gap-2", wide && "grid-cols-2")}>
               {wide && <BigButton variant="quiet" onClick={() => go("save")}>Edit tags</BigButton>}
               {sheetUrl ? (
@@ -525,7 +587,15 @@ export function BattlesPage() {
       </div>
     );
   } else if (view === "overview" && record) {
-    body = <div className="flex flex-col gap-4">{overviewPanel(false)}</div>;
+    body = (
+      <div className="flex flex-col gap-4 pb-36 lg:pb-0">
+        {overviewPanel(false)}
+        <ActionBar>
+          <BigButton variant="quiet" onClick={() => go("battle")} className="flex-1">Review</BigButton>
+          <BigButton onClick={() => go("save")} className="flex-1">{isNew ? "Tag & save" : "Edit tags"}</BigButton>
+        </ActionBar>
+      </div>
+    );
   } else if (view === "save" && record) {
     body = (
       <div className="flex flex-col gap-5 pb-36 lg:pb-0">

@@ -202,3 +202,33 @@ export function inputHash(rec: BattleRecord, meta: BattleMeta): string {
 
 export const resultLabel = (r: string) => ({ win: "Win", loss: "Loss", draw: "Draw" })[r] ?? "Result ?";
 export const kindLabel = (k: string) => ({ pvp: "PvP", pve: "PvE", rally: "Rally", other: "Other" })[k] ?? k;
+
+// ---------- unsaved battle draft
+// A read that hasn't been saved yet lives only in page memory; keep a copy in
+// this browser so a reload, iOS dropping the tab, or backing out too far
+// doesn't lose it (or the overview that cost a call). Frames aren't kept.
+const DRAFT_KEY = "dragonfire.battleDraft.v1";
+export interface BattleDraft {
+  record: BattleRecord;
+  meta: BattleMeta;
+  source: { video: string | null; frames: number; rotation: string; readAt: string; model?: string } | null;
+  overview: unknown;
+  at: number;
+}
+export function loadDraft(): BattleDraft | null {
+  try {
+    const raw = localStorage.getItem(DRAFT_KEY);
+    const d = raw ? (JSON.parse(raw) as BattleDraft) : null;
+    return d && d.record && Array.isArray(d.record.modifiers) ? d : null;
+  } catch {
+    return null;
+  }
+}
+export function storeDraft(d: BattleDraft | null) {
+  try {
+    if (d) localStorage.setItem(DRAFT_KEY, JSON.stringify(d));
+    else localStorage.removeItem(DRAFT_KEY);
+  } catch {
+    /* storage full or blocked: the draft lives for this visit only */
+  }
+}

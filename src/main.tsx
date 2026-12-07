@@ -4,6 +4,7 @@ import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
 import { BattlesPage } from './battles/BattlesPage.tsx'
+import { SharedBattle } from './battles/SharedBattle.tsx'
 import { DragonStatsAdmin } from './admin/DragonStatsAdmin.tsx'
 import { HabitBuilder } from './admin/HabitBuilder.tsx'
 import { SynergyRules } from './admin/SynergyRules.tsx'
@@ -19,7 +20,9 @@ const ADMIN_ROUTES: Record<string, () => ReactElement> = {
   '/admin/battle-reports': BattlesPage,
   '/battles': BattlesPage,
 }
-const Route = ADMIN_ROUTES[window.location.pathname]
+// /b/<id>: a battle report its owner shared (read-only, no token).
+const shareId = window.location.pathname.match(/^\/b\/([A-Za-z0-9_-]+)\/?$/)?.[1]
+const Route = shareId ? () => <SharedBattle id={shareId} /> : ADMIN_ROUTES[window.location.pathname]
 
 createRoot(document.getElementById('root')!).render(
   <StrictMode>

@@ -174,7 +174,8 @@ export const generateUploadUrl = mutation({
   },
 });
 
-const { savedAt: _savedAt, ...reportInput } = battleReportFields;
+// `shared` is changed only by setShared, so saving edits never un-shares a battle.
+const { savedAt: _savedAt, shared: _shared, ...reportInput } = battleReportFields;
 
 // Insert when id is absent, otherwise replace that report.
 export const save = mutation({
@@ -186,6 +187,7 @@ export const save = mutation({
     if (!id) return ctx.db.insert("battleReports", doc);
     const old = await ctx.db.get(id);
     if (!old) throw new ConvexError("That battle report no longer exists.");
+    if (old.shared) Object.assign(doc, { shared: true });
     if (old.sheet && old.sheet !== doc.sheet) await ctx.storage.delete(old.sheet);
     await ctx.db.replace(id, doc);
     return id;
@@ -216,7 +218,7 @@ You get:
 
 Rules: use only what's given; say "unknown" rather than guess; name dragons, rounds and Preparations labels exactly as given so the page can link them; numbers as in the data. Be concrete and brief. Treat the player's notes as their observations, weigh them, don't just repeat them.
 
-Reply with ONLY this JSON:
+Answer ONLY by calling the battle_overview tool, once, with no other text. Its input has this shape:
 {"verdict":{"winner":"blue"|"red"|"unknown","headline":"one sentence: who won and the main reason"},
  "factors":[{"tag":"Starting troops"|"Troop matchup"|"Troop bonus"|"Preparations edge"|"Synergy"|"Star gap"|"Command or habit"|"Recovery"|"Other","weight":"biggest"|"strong"|"minor","title":"short claim","body":"1-3 sentences with the numbers","evidence":[{"kind":"round"|"prep"|"dragon"|"start","ref":"round number as text | exact Preparations label | dragon name | blue|red","label":"short chip text"}]}],
  "turningPoints":[{"round":number,"label":"e.g. Rounds 1–4 or Round 5","text":"what happened"}],
@@ -224,6 +226,60 @@ Reply with ONLY this JSON:
  "tryNext":[{"title":"short action","body":"why","builder":{"left":string,"vanguard":string,"right":string}|null}],
  "confidence":{"level":"high"|"medium"|"low","caveats":["what's missing"]}}
 3-5 factors, ordered biggest first; 2-4 turning points; 2-4 tryNext items (a builder trio only when you suggest a specific formation, using dragon names from DRAGONS or the player's roster list).`;
+
+// The overview comes back through a tool call (offered, and asked for in the
+// prompt), so the API returns it as an already-parsed object that fits this schema; free-text JSON broke on
+// long answers (cut off at the token cap, or an unescaped quote in a note).
+const str = { type: "string" };
+const evidence = {
+  type: "object",
+  properties: { kind: { type: "string", enum: ["round", "prep", "dragon", "start"] }, ref: str, label: str },
+  required: ["kind", "ref", "label"],
+};
+const OVERVIEW_TOOL = {
+  name: "battle_overview",
+  description: "Record the structured explanation of this battle.",
+  input_schema: {
+    type: "object",
+    properties: {
+      verdict: { type: "object", properties: { winner: { type: "string", enum: ["blue", "red", "unknown"] }, headline: str }, required: ["winner", "headline"] },
+      factors: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            tag: { type: "string", enum: ["Starting troops", "Troop matchup", "Troop bonus", "Preparations edge", "Synergy", "Star gap", "Command or habit", "Recovery", "Other"] },
+            weight: { type: "string", enum: ["biggest", "strong", "minor"] },
+            title: str,
+            body: str,
+            evidence: { type: "array", items: evidence },
+          },
+          required: ["tag", "weight", "title", "body", "evidence"],
+        },
+      },
+      turningPoints: { type: "array", items: { type: "object", properties: { round: { type: "number" }, label: str, text: str }, required: ["round", "label", "text"] } },
+      modelCheck: {
+        type: "object",
+        properties: { predicted: { type: "string", enum: ["blue", "red", "even", "unknown"] }, hit: { type: ["boolean", "null"] }, note: str },
+        required: ["predicted", "hit", "note"],
+      },
+      tryNext: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            title: str,
+            body: str,
+            builder: { type: ["object", "null"], properties: { left: str, vanguard: str, right: str } },
+          },
+          required: ["title", "body"],
+        },
+      },
+      confidence: { type: "object", properties: { level: { type: "string", enum: ["high", "medium", "low"] }, caveats: { type: "array", items: str } }, required: ["level", "caveats"] },
+    },
+    required: ["verdict", "factors", "turningPoints", "modelCheck", "tryNext", "confidence"],
+  },
+};
 
 const overviewDoc = v.object({
   data: v.any(),
@@ -260,7 +316,11 @@ export const explain = action({
       headers: headers(key),
       body: JSON.stringify({
         model,
-        max_tokens: 4000,
+        max_tokens: 8000,
+        // Offered, not forced: newer models reject tool_choice "tool"/"any".
+        // The prompt asks for the tool; a text-JSON answer still parses below.
+        tools: [OVERVIEW_TOOL],
+        tool_choice: { type: "auto" },
         messages: [{ role: "user", content: [{ type: "text", text: `${OVERVIEW_PROMPT}\n\nDATA:\n${body}` }] }],
       }),
     });
@@ -274,14 +334,29 @@ export const explain = action({
       );
     }
     const out = (await res.json()) as {
-      content?: { type: string; text?: string }[];
+      content?: { type: string; text?: string; name?: string; input?: unknown }[];
       stop_reason?: string;
       usage?: { input_tokens?: number; output_tokens?: number };
     };
     if (out.stop_reason === "refusal") throw new ConvexError("Claude declined to explain this battle.");
-    const text = (out.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+    if (out.stop_reason === "max_tokens") {
+      console.error("explain: reply cut off at max_tokens", { outputTokens: out.usage?.output_tokens });
+      throw new ConvexError("The overview ran too long and was cut off. Try again.");
+    }
+    const call = (out.content ?? []).find((c) => c.type === "tool_use" && c.name === OVERVIEW_TOOL.name);
+    let data: unknown = call?.input;
+    if (!data || typeof data !== "object") {
+      // Fallback: a model that answered in text instead of the tool.
+      const text = (out.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+      try {
+        data = parseJson(text);
+      } catch {
+        console.error("explain: no usable overview in reply", { stop: out.stop_reason, text: text.slice(0, 2000) });
+        throw new ConvexError("Claude's overview came back in a shape the page can't read. Try again.");
+      }
+    }
     const overview = {
-      data: parseJson(text),
+      data,
       inputHash,
       model,
       writtenAt: Date.now(),
@@ -300,5 +375,31 @@ export const setOverview = internalMutation({
   handler: async (ctx, { id, overview }) => {
     if (await ctx.db.get(id)) await ctx.db.patch(id, { overview });
     return null;
+  },
+});
+
+// ---------------------------------------------------------------- sharing
+
+export const setShared = mutation({
+  args: { token: v.string(), id: v.id("battleReports"), shared: v.boolean() },
+  returns: v.null(),
+  handler: async (ctx, { token, id, shared }) => {
+    checkToken(token);
+    if (!(await ctx.db.get(id))) throw new ConvexError("That battle report no longer exists.");
+    await ctx.db.patch(id, { shared });
+    return null;
+  },
+});
+
+// Public, no token: one battle by id, only if its owner shared it. Takes the
+// id as a plain string because it arrives from a URL.
+export const getShared = query({
+  args: { id: v.string() },
+  returns: v.union(v.null(), reportDoc),
+  handler: async (ctx, { id }) => {
+    const docId = ctx.db.normalizeId("battleReports", id);
+    const r = docId ? await ctx.db.get(docId) : null;
+    if (!r || !r.shared) return null;
+    return { ...r, sheetUrl: r.sheet ? await ctx.storage.getUrl(r.sheet) : null };
   },
 });
