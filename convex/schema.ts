@@ -227,6 +227,21 @@ export const battleReportFields = {
     readAt: v.string(),
     model: v.optional(v.string()),
   }),
+  // Claude's written explanation of the battle (see battleReports.ts:explain).
+  // `data` is the structured answer the page renders; `inputHash` is a hash
+  // of the record + tags it was written from, so the page can say when it's
+  // out of date.
+  overview: v.optional(
+    v.object({
+      data: v.any(),
+      inputHash: v.string(),
+      model: v.string(),
+      writtenAt: v.number(),
+      ms: v.number(),
+      inputTokens: v.number(),
+      outputTokens: v.number(),
+    })
+  ),
   // The kept frames stacked into one image, so a record can be re-checked later.
   sheet: v.optional(v.id("_storage")),
   savedAt: v.number(),

@@ -27,6 +27,7 @@ import { Icon } from "./ui/Icon";
 import { CandidateTabs, EmphasisFan, FlankCandidateList, PairRecommendations, pairKey } from "./ui/Rankings";
 import { HABIT_UNLOCK, RosterDrawer, type RosterPatch } from "./ui/RosterDrawer";
 import { ReservedBar } from "./ui/ReservedBar";
+import { AppNav } from "./ui/AppNav";
 import { useReservations } from "./hooks/useReservations";
 import { SkillDetail } from "./ui/SkillDetail";
 import { SquadDetail, SquadDraftPanel, TroopLockBanner, type DraftMode } from "./ui/SquadDraft";
@@ -441,6 +442,32 @@ function App() {
     setLock(null);
     window.scrollTo({ top: 0 });
   };
+  // Links into the Builder from elsewhere: /?roster=1 opens the roster,
+  // /#draft scrolls to the squad draft, /?left=&vg=&right= (dragon names,
+  // e.g. from a battle overview) seats that trio. Applied once the catalog loads.
+  const linkApplied = React.useRef(false);
+  React.useEffect(() => {
+    if (linkApplied.current || !dragons.length) return;
+    linkApplied.current = true;
+    const q = new URLSearchParams(window.location.search);
+    const find = (n: string | null) => (n ? dragons.find((d) => d.name.toLowerCase() === n.toLowerCase())?.id ?? null : null);
+    if (q.get("roster") === "1") setRosterOpen(true);
+    const v = find(q.get("vg"));
+    if (v) {
+      setVgId(v);
+      setLeftId(find(q.get("left")));
+      setRightId(find(q.get("right")));
+      setPicking(false);
+    }
+    if (window.location.hash === "#draft") setTimeout(() => document.getElementById("draft")?.scrollIntoView({ behavior: "smooth" }), 300);
+    if (q.toString()) {
+      try {
+        history.replaceState(null, "", window.location.pathname + window.location.hash);
+      } catch {
+        /* the link still worked; the address bar just keeps its query */
+      }
+    }
+  }, [dragons]);
   const swap = () => {
     setLeftId(rightId);
     setRightId(leftId);
@@ -500,6 +527,9 @@ function App() {
             <Icon name="sliders" size={14} /> {controls.emphasis.toFixed(2)}×
           </Button>
         )}
+        <a href="/battles" className="hidden h-7 items-center rounded-md px-2.5 text-xs font-medium text-ink-muted no-underline hover:bg-surface-hover hover:text-ink lg:flex">
+          Battle reports
+        </a>
         <AdminMenu />
         <Button size="sm" variant={rosterOpen ? "primary" : "quiet"} onClick={() => setRosterOpen((o) => !o)} aria-expanded={rosterOpen}>
           <Icon name="roster" size={14} /> Roster{" "}
@@ -805,11 +835,11 @@ function App() {
   return (
     <div className="min-h-screen bg-bg font-sans text-ink">
       {header}
-      <main className="@container mx-auto max-w-[1600px] px-4 py-5 transition-[padding] md:px-6" style={rosterOpen && wide ? { paddingRight: 624 } : undefined}>
+      <main className="@container mx-auto max-w-[1600px] px-4 pb-24 pt-5 transition-[padding] md:px-6 lg:pb-5" style={rosterOpen && wide ? { paddingRight: 624 } : undefined}>
         {showDraft ? (
           <div className="flex flex-col gap-5">
             {reservedBar}
-            {draftPanel}
+            <div id="draft" className="scroll-mt-20">{draftPanel}</div>
             {body}
           </div>
         ) : (
@@ -828,6 +858,14 @@ function App() {
         />
       )}
       {skillFor && <SkillDetail dragon={skillFor} skills={skillSummaries(skillFor.name, skills, controls.habitLevel)} controls={controls} onClose={() => setSkillFor(null)} />}
+      <AppNav
+        current="builder"
+        onTab={{
+          builder: () => window.scrollTo({ top: 0, behavior: "smooth" }),
+          draft: () => document.getElementById("draft")?.scrollIntoView({ behavior: "smooth" }),
+          roster: () => setRosterOpen(true),
+        }}
+      />
     </div>
   );
 }

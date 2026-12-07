@@ -3,19 +3,21 @@ import { StrictMode, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
-import { BattleReports } from './admin/BattleReports.tsx'
+import { BattlesPage } from './battles/BattlesPage.tsx'
 import { DragonStatsAdmin } from './admin/DragonStatsAdmin.tsx'
 import { HabitBuilder } from './admin/HabitBuilder.tsx'
 import { SynergyRules } from './admin/SynergyRules.tsx'
 import { convex } from './convexClient.ts'
 
-// No router installed — these are the only hidden paths this app
-// recognizes, for admin/review pages not linked from the UI.
+// No router installed — these are the only paths besides the Builder (/)
+// this app recognizes. /battles is linked from the app's nav; the /admin
+// pages aren't.
 const ADMIN_ROUTES: Record<string, () => ReactElement> = {
   '/admin/dragon-stats': DragonStatsAdmin,
   '/admin/synergy-rules': SynergyRules,
   '/admin/habit-builder': HabitBuilder,
-  '/admin/battle-reports': BattleReports,
+  '/admin/battle-reports': BattlesPage,
+  '/battles': BattlesPage,
 }
 const Route = ADMIN_ROUTES[window.location.pathname]
 

@@ -34,6 +34,9 @@
   --dmg-physical: #d0d6df;
   --dmg-tactical: #3fd3b8;
   --dmg-fire: #ff8a4c;
+  /* battle sides: kept off the rarity hexes; also told apart by line style and dot shape */
+  --side-blue: #6aa5f5;
+  --side-red: #e0675e;
   --shadow-drawer: -24px 0 48px rgba(0, 0, 0, 0.55);
 }
 
@@ -68,6 +71,8 @@
   --color-dmg-physical: var(--dmg-physical);
   --color-dmg-tactical: var(--dmg-tactical);
   --color-dmg-fire: var(--dmg-fire);
+  --color-side-blue: var(--side-blue);
+  --color-side-red: var(--side-red);
   --shadow-drawer: var(--shadow-drawer);
 }
 @theme {

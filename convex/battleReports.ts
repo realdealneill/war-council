@@ -1,5 +1,6 @@
 import { ConvexError, v } from "convex/values";
-import { action, mutation, query } from "./_generated/server";
+import { action, internalMutation, mutation, query } from "./_generated/server";
+import { internal } from "./_generated/api";
 import { battleReportFields } from "./schema";
 
 // Backend for /admin/battle-reports. The browser turns a scroll-through video
@@ -200,6 +201,104 @@ export const remove = mutation({
     if (!old) return null;
     if (old.sheet) await ctx.storage.delete(old.sheet);
     await ctx.db.delete(id);
+    return null;
+  },
+});
+
+// ---------------------------------------------------------------- overview
+
+const OVERVIEW_PROMPT = `You are a war-council analyst for the mobile game "Game of Thrones: Dragonfire". Explain ONE battle to the player who fought it, in plain language, from the data below. Each side fields 3 dragons (left flank, vanguard, right flank) and one troop type. Battles run up to 10 rounds.
+
+You get:
+- BATTLE: what was read from the in-game battle report — formation (each dragon's stars, level, troop, affinity bonus), each side's starting troops / max, Preparations (percent bonuses per side; "Incoming Damage" lines with arrow "down" are GOOD for that side), troops left after each round, dragon markers (dragons still standing; a drop = a dragon fell), leftover text, and the player's tags and notes. "mySide" says which side is the player.
+- DRAGONS: catalog facts for each fielded dragon (rarity, breed, role, damage type, troop affinities) and its Command and Habits as text, at the levels assumed.
+- MODEL: the Formation Builder's own scores for both formations under the troop actually fielded (power score, synergy %, warnings, habit-synergy links, combat-stat rating) — or null where a dragon isn't in the catalog. The models assume FULL troops and ignore Preparations.
+
+Rules: use only what's given; say "unknown" rather than guess; name dragons, rounds and Preparations labels exactly as given so the page can link them; numbers as in the data. Be concrete and brief. Treat the player's notes as their observations, weigh them, don't just repeat them.
+
+Reply with ONLY this JSON:
+{"verdict":{"winner":"blue"|"red"|"unknown","headline":"one sentence: who won and the main reason"},
+ "factors":[{"tag":"Starting troops"|"Troop matchup"|"Troop bonus"|"Preparations edge"|"Synergy"|"Star gap"|"Command or habit"|"Recovery"|"Other","weight":"biggest"|"strong"|"minor","title":"short claim","body":"1-3 sentences with the numbers","evidence":[{"kind":"round"|"prep"|"dragon"|"start","ref":"round number as text | exact Preparations label | dragon name | blue|red","label":"short chip text"}]}],
+ "turningPoints":[{"round":number,"label":"e.g. Rounds 1–4 or Round 5","text":"what happened"}],
+ "modelCheck":{"predicted":"blue"|"red"|"even"|"unknown","hit":true|false|null,"note":"did the scores predict this, and if not, what the models missed — phrase it as a tuning note"},
+ "tryNext":[{"title":"short action","body":"why","builder":{"left":string,"vanguard":string,"right":string}|null}],
+ "confidence":{"level":"high"|"medium"|"low","caveats":["what's missing"]}}
+3-5 factors, ordered biggest first; 2-4 turning points; 2-4 tryNext items (a builder trio only when you suggest a specific formation, using dragon names from DRAGONS or the player's roster list).`;
+
+const overviewDoc = v.object({
+  data: v.any(),
+  inputHash: v.string(),
+  model: v.string(),
+  writtenAt: v.number(),
+  ms: v.number(),
+  inputTokens: v.number(),
+  outputTokens: v.number(),
+});
+
+// Explains one battle. The page sends the record (saved or not) plus the
+// context only it has: catalog facts, Command/Habit text and the builder's
+// model scores. When `id` is given the overview is also stored on that report.
+export const explain = action({
+  args: {
+    token: v.string(),
+    id: v.optional(v.id("battleReports")),
+    record: v.any(),
+    context: v.any(),
+    inputHash: v.string(),
+  },
+  returns: overviewDoc,
+  handler: async (ctx, { token, id, record, context, inputHash }) => {
+    checkToken(token);
+    const key = process.env.ANTHROPIC_API_KEY;
+    if (!key) throw new ConvexError("ANTHROPIC_API_KEY isn't set on this Convex deployment.");
+    const model = await pickModel(key);
+    const started = Date.now();
+    const body = JSON.stringify({ BATTLE: record, ...context });
+    if (body.length > 400_000) throw new ConvexError("This battle's data is too large to explain.");
+    const res = await fetch(`${API}/messages`, {
+      method: "POST",
+      headers: headers(key),
+      body: JSON.stringify({
+        model,
+        max_tokens: 4000,
+        messages: [{ role: "user", content: [{ type: "text", text: `${OVERVIEW_PROMPT}\n\nDATA:\n${body}` }] }],
+      }),
+    });
+    if (!res.ok) {
+      const detail = await res.text().catch(() => "");
+      throw new ConvexError(
+        res.status === 401 ? "Anthropic rejected ANTHROPIC_API_KEY (401)."
+        : res.status === 429 ? "The reader is busy (rate limited). Try again in a minute."
+        : res.status === 529 ? "Anthropic is overloaded right now. Try again shortly."
+        : `Anthropic API error ${res.status}: ${detail.slice(0, 300)}`
+      );
+    }
+    const out = (await res.json()) as {
+      content?: { type: string; text?: string }[];
+      stop_reason?: string;
+      usage?: { input_tokens?: number; output_tokens?: number };
+    };
+    if (out.stop_reason === "refusal") throw new ConvexError("Claude declined to explain this battle.");
+    const text = (out.content ?? []).filter((c) => c.type === "text").map((c) => c.text ?? "").join("");
+    const overview = {
+      data: parseJson(text),
+      inputHash,
+      model,
+      writtenAt: Date.now(),
+      ms: Date.now() - started,
+      inputTokens: out.usage?.input_tokens ?? 0,
+      outputTokens: out.usage?.output_tokens ?? 0,
+    };
+    if (id) await ctx.runMutation(internal.battleReports.setOverview, { id, overview });
+    return overview;
+  },
+});
+
+export const setOverview = internalMutation({
+  args: { id: v.id("battleReports"), overview: overviewDoc },
+  returns: v.null(),
+  handler: async (ctx, { id, overview }) => {
+    if (await ctx.db.get(id)) await ctx.db.patch(id, { overview });
     return null;
   },
 });
