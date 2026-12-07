@@ -8,6 +8,7 @@
  * @module
  */
 
+import type * as battleReports from "../battleReports.js";
 import type * as dragons from "../dragons.js";
 import type * as habitCapabilities from "../habitCapabilities.js";
 
@@ -18,6 +19,7 @@ import type {
 } from "convex/server";
 
 declare const fullApi: ApiFromModules<{
+  battleReports: typeof battleReports;
   dragons: typeof dragons;
   habitCapabilities: typeof habitCapabilities;
 }>;

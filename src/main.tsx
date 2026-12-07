@@ -3,6 +3,7 @@ import { StrictMode, type ReactElement } from 'react'
 import { createRoot } from 'react-dom/client'
 import './index.css'
 import App from './App.tsx'
+import { BattleReports } from './admin/BattleReports.tsx'
 import { DragonStatsAdmin } from './admin/DragonStatsAdmin.tsx'
 import { HabitBuilder } from './admin/HabitBuilder.tsx'
 import { SynergyRules } from './admin/SynergyRules.tsx'
@@ -14,6 +15,7 @@ const ADMIN_ROUTES: Record<string, () => ReactElement> = {
   '/admin/dragon-stats': DragonStatsAdmin,
   '/admin/synergy-rules': SynergyRules,
   '/admin/habit-builder': HabitBuilder,
+  '/admin/battle-reports': BattleReports,
 }
 const Route = ADMIN_ROUTES[window.location.pathname]
 

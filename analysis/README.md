@@ -51,3 +51,45 @@ made in Convex since the seed are NOT included. Fix: run
 ## Open data requests
 See the chat on 2026-11-16: battle reports, known PvP comps, Rhysarion's and the
 rares' real stars/habits, the damage/recovery mechanics, in-game power checks.
+
+## Battle reports (from 2026-12-06)
+Battle records come from the **Battle Report Scraper** artifact
+(https://claude.ai/artifact/P8BBMhMTvzvC49v2zodVVF). It takes a screen
+recording of a battle report, keeps an overlapping frame every half screen of
+scroll, has Claude transcribe them, and saves one document per battle in its
+`battles` collection (read back with ArtifactData). Schema 1:
+`header {title, location, timestampUtc}`, `commanders {blue, red}`,
+`modifiers [{side, label, value, unit, arrow, description}]` (Preparations
+bonuses from upgrades/heirlooms; these shift base stats and troop damage, so
+they're a confound to control for), `rounds [{round, blue/red {troopType,
+troops, max, dragonMarkers}}]`, `formation`, `other`, plus the player's tags
+`meta {kind, mySide, result, myLeft, myVanguard, myRight, enemyLeft,
+enemyVanguard, enemyRight, notes}` and `sheetAsset` (the stitched frames, for
+re-checking a read).
+
+### Reading videos with your own API key
+The artifact can't send images to Claude in every view. The same pipeline also runs
+locally: `python3 scripts/battle-report/read.py analysis/videos/<clip>.mov`
+(needs ffmpeg, numpy, Pillow; `--dry-run` picks frames without calling the API).
+It reads `ANTHROPIC_API_KEY` from the environment or `.env.local` (gitignored, and not
+`VITE_`-prefixed, so Vite never ships it to the browser), uses the newest Sonnet the
+key can see unless `--model` is given, and writes `analysis/battles/<clip>.json`
+(schema 1) plus `<clip>.frames.jpg`. Videos go in `analysis/videos/` (gitignored).
+Records can be copied into the artifact's `battles` collection with ArtifactData,
+so tagging stays in one place.
+
+## Battle reports via the site (no Python)
+
+`/admin/battle-reports` does the whole pipeline: the browser picks overlapping frames from a
+scroll-through video (same scroll tracking as `scripts/battle-report/read.py`), the Convex action
+`battleReports:readFrames` sends them to Claude with the deployment's `ANTHROPIC_API_KEY`, and
+reviewed + tagged records are saved in the `battleReports` table (frame sheet in file storage).
+
+One-time setup on the dev deployment:
+
+    npx convex env set ANTHROPIC_API_KEY <key>
+    npx convex env set BATTLE_READER_TOKEN <long random string>   # typed into the page once
+    npx convex env set ANTHROPIC_MODEL <model id>                 # optional; default newest Sonnet
+
+Then `npx convex dev` (or your CI deploy) to push the schema + functions. `read.py` stays as an
+offline fallback.

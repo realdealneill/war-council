@@ -139,7 +139,64 @@ export const habitCapabilityFields = {
   clauses: v.array(clause),
 };
 
+// Battle reports read from scroll-through videos at /admin/battle-reports.
+// The browser picks overlapping frames, the readFrames action in
+// battleReports.ts has Claude transcribe them, and the reviewed result is
+// saved here for comparing real formations against the power/sheet models.
+const nullableString = v.union(v.string(), v.null());
+const nullableNumber = v.union(v.number(), v.null());
+const battleSide = v.union(v.literal("blue"), v.literal("red"));
+const roundSide = v.object({
+  troopType: nullableString,
+  troops: nullableNumber,
+  max: nullableNumber,
+  dragonMarkers: nullableNumber,
+});
+export const battleReportFields = {
+  header: v.object({ title: nullableString, location: nullableString, timestampUtc: nullableString }),
+  commanders: v.object({ blue: nullableString, red: nullableString }),
+  // Preparations lines: "[ Label ] (arrow value%). Description."
+  modifiers: v.array(
+    v.object({
+      side: battleSide,
+      label: v.string(),
+      value: nullableNumber,
+      unit: nullableString,
+      arrow: v.union(v.literal("up"), v.literal("down"), v.null()),
+      description: v.string(),
+    })
+  ),
+  rounds: v.array(v.object({ round: v.number(), blue: roundSide, red: roundSide })),
+  formation: v.array(v.object({ side: battleSide, text: v.string() })),
+  other: v.array(v.string()),
+  // Hand-entered tags: which side is the player, the result, and the dragons each side ran.
+  meta: v.object({
+    kind: v.string(), // pvp | pve | rally | other
+    mySide: battleSide,
+    result: v.string(), // win | loss | draw | unknown
+    myLeft: v.string(),
+    myVanguard: v.string(),
+    myRight: v.string(),
+    enemyLeft: v.string(),
+    enemyVanguard: v.string(),
+    enemyRight: v.string(),
+    notes: v.string(),
+  }),
+  source: v.object({
+    video: nullableString,
+    frames: v.number(),
+    rotation: v.string(),
+    readAt: v.string(),
+    model: v.optional(v.string()),
+  }),
+  // The kept frames stacked into one image, so a record can be re-checked later.
+  sheet: v.optional(v.id("_storage")),
+  savedAt: v.number(),
+  schema: v.number(),
+};
+
 export default defineSchema({
   dragons: defineTable(dragonFields).index("by_name", ["name"]),
   habitCapabilities: defineTable(habitCapabilityFields).index("by_dragon_habit", ["dragonId", "habitSlot"]),
+  battleReports: defineTable(battleReportFields).index("by_savedAt", ["savedAt"]),
 });

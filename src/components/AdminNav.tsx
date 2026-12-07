@@ -6,6 +6,7 @@ const LINKS = [
   { href: "/admin/dragon-stats", label: "Dragon Stats" },
   { href: "/admin/synergy-rules", label: "Synergy Rules" },
   { href: "/admin/habit-builder", label: "Habit Builder" },
+  { href: "/admin/battle-reports", label: "Battle Reports" },
 ];
 
 export function AdminNav({ current }: { current: string }) {
