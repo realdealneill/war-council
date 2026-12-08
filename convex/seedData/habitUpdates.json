@@ -1,0 +1,118 @@
+[
+  {
+    "dragonName": "Starshower",
+    "habitSlot": 1,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "cleanse",
+        "what": [
+          "ally:1:negative"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "ally",
+          "count": 2,
+          "other": true
+        },
+        "chanceByLevel": [
+          15,
+          18,
+          21,
+          25.5,
+          30
+        ],
+        "rollGroup": 1,
+        "skip": "enemyDep"
+      },
+      {
+        "kind": "effect",
+        "what": [
+          "evasion"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "ally",
+          "count": 2,
+          "other": true
+        },
+        "duration": 1,
+        "valueByLevel": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "chanceByLevel": [
+          15,
+          18,
+          21,
+          25.5,
+          30
+        ],
+        "rollGroup": 1
+      }
+    ],
+    "why": "Habit 1 targets 2 OTHER allies"
+  },
+  {
+    "dragonName": "Starshower",
+    "habitSlot": 3,
+    "isCommandHabit": true,
+    "clauses": [
+      {
+        "kind": "cmd",
+        "what": [
+          "tactical"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "valueByLevel": [
+          130,
+          144,
+          158,
+          179,
+          200
+        ],
+        "note": "Starfall: damage when consuming Solar Flare"
+      },
+      {
+        "kind": "effect",
+        "what": [
+          "solarFlare"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            8
+          ]
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "duration": "combat",
+        "note": "Re-mark once per combat in R6-10 when no enemy is marked; at a 50% consume chance per round the first 3 marks are usually gone by ~R7, so modeled as one re-mark at R8 (1-2 more consumes)"
+      }
+    ],
+    "why": "Habit 3 re-marks 3 enemies once in R6-10 (modeled at R8)"
+  }
+]

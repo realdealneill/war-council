@@ -736,7 +736,11 @@
       "archers": 0,
       "spearmen": 0,
       "siege": 0
-    }
+    },
+    "baseStrength": 89,
+    "baseIntelligence": 99,
+    "baseInstinct": 117,
+    "baseInitiative": 103
   },
   {
     "id": "seed-35-moondancer",
@@ -759,5 +763,57 @@
       "spearmen": 0,
       "siege": "-"
     }
+  },
+  {
+    "id": "seed-36-meleys",
+    "starRank": 3,
+    "reignLevel": 15,
+    "power": 0,
+    "troopCapacity": 0,
+    "tags": [],
+    "name": "Meleys",
+    "rarity": "legendary",
+    "breed": "warrior",
+    "role": "physical",
+    "damageType": "physical",
+    "notes": "Warrior physical striker. Command Scarlet Strike hits the highest-Initiative enemy on odd rounds and stacks Laceration (-7% Initiative each, max 8). Habits add Vulnerable vs Bleeding targets, self mitigation + Initiative, Reflect vs basic attacks, a Strength/Initiative buff to the highest-Strength ally, and a 3-target hit on rounds 3/6/9. Pairs with Bleed appliers. Vanguard: -8% self damage, +16% left-flank tactical.",
+    "affinity": {
+      "cavalry": "+",
+      "shieldbearers": 0,
+      "archers": "+",
+      "spearmen": 0,
+      "siege": "-"
+    },
+    "isNew": true,
+    "baseStrength": 172,
+    "baseIntelligence": 111,
+    "baseInstinct": 126,
+    "baseInitiative": 166
+  },
+  {
+    "id": "seed-37-smoketail",
+    "starRank": 3,
+    "reignLevel": 15,
+    "power": 0,
+    "troopCapacity": 0,
+    "tags": [],
+    "name": "Smoketail",
+    "rarity": "epic",
+    "breed": "hunter",
+    "role": "fire",
+    "damageType": "fire",
+    "notes": "Epic Hunter, Fire damage and debuffs. Command Veilflame: rounds 2/5/8 Fire hit on 2 adjacent enemies + self Evade (doubled after hitting a Champion). Habits: cut Tactical & Fire damage of Weakened enemies, Burn + Initiative/Intelligence cut, Int/Instinct/Initiative cut per Weakened enemy, +Fire Damage Received on her lane, and a 3-target Fire hit on rounds 3/6/9 that triples vs Champions. Needs a teammate that applies Weakened (she applies none). Anti-Champion. Vanguard: +16% Fire self, +20 Strength & Initiative to the Right Flank.",
+    "affinity": {
+      "cavalry": 0,
+      "shieldbearers": 0,
+      "archers": 0,
+      "spearmen": "+",
+      "siege": 0
+    },
+    "isNew": true,
+    "baseStrength": 103,
+    "baseIntelligence": 116,
+    "baseInstinct": 88,
+    "baseInitiative": 100
   }
 ]

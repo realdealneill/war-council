@@ -1888,18 +1888,18 @@
   "Starshower": [
     {
       "short": [
-        "Cleanse 1 Negative effect from 2 Allies (15% chance) and grant Evade +10% (1 round)",
-        "Cleanse 1 Negative effect from 2 Allies (18% chance) and grant Evade +10% (1 round)",
-        "Cleanse 1 Negative effect from 2 Allies (21% chance) and grant Evade +10% (1 round)",
-        "Cleanse 1 Negative effect from 2 Allies (25.5% chance) and grant Evade +10% (1 round)",
-        "Cleanse 1 Negative effect from 2 Allies (30% chance) and grant Evade +10% (1 round)"
+        "Cleanse 1 Negative effect from 2 other Allies (15% chance) and grant Evade +10% (1 round)",
+        "Cleanse 1 Negative effect from 2 other Allies (18% chance) and grant Evade +10% (1 round)",
+        "Cleanse 1 Negative effect from 2 other Allies (21% chance) and grant Evade +10% (1 round)",
+        "Cleanse 1 Negative effect from 2 other Allies (25.5% chance) and grant Evade +10% (1 round)",
+        "Cleanse 1 Negative effect from 2 other Allies (30% chance) and grant Evade +10% (1 round)"
       ],
       "desc": [
-        "Each Round: 15% chance to Cleanse 1 Negative effect from 2 Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
-        "Each Round: 18% chance to Cleanse 1 Negative effect from 2 Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
-        "Each Round: 21% chance to Cleanse 1 Negative effect from 2 Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
-        "Each Round: 25.5% chance to Cleanse 1 Negative effect from 2 Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
-        "Each Round: 30% chance to Cleanse 1 Negative effect from 2 Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored."
+        "Each Round: 15% chance to Cleanse 1 Negative effect from 2 other Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
+        "Each Round: 18% chance to Cleanse 1 Negative effect from 2 other Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
+        "Each Round: 21% chance to Cleanse 1 Negative effect from 2 other Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
+        "Each Round: 25.5% chance to Cleanse 1 Negative effect from 2 other Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored.",
+        "Each Round: 30% chance to Cleanse 1 Negative effect from 2 other Allies in any lane and grant them Evade (Rate: 10%) for 1 round(s). Evade causes each instance of damage against the target to have a chance to be ignored."
       ]
     },
     {
@@ -2948,6 +2948,170 @@
         "Start of Round 4: Increase the Physical Damage Received of 2 Enemies within adjacency by +14.4% for 4 rounds.",
         "Start of Round 4: Increase the Physical Damage Received of 2 Enemies within adjacency by +18% for 4 rounds.",
         "Start of Round 4: Increase the Physical Damage Received of 2 Enemies within adjacency by +22.5% for 4 rounds."
+      ]
+    }
+  ],
+  "Meleys": [
+    {
+      "short": [
+        "Scarlet Strike: 50% chance of 4x Vulnerable vs Bleeding targets, else Physical Damage Received +12.5%",
+        "Scarlet Strike: 60% chance of 4x Vulnerable vs Bleeding targets, else Physical Damage Received +12.5%",
+        "Scarlet Strike: 70% chance of 4x Vulnerable vs Bleeding targets, else Physical Damage Received +12.5%",
+        "Scarlet Strike: 85% chance of 4x Vulnerable vs Bleeding targets, else Physical Damage Received +12.5%",
+        "Scarlet Strike: 100% chance of 4x Vulnerable vs Bleeding targets, else Physical Damage Received +12.5%"
+      ],
+      "desc": [
+        "Royal Rend. Scarlet Strike gains: If the target is afflicted with Bleed, there is a 50% chance to afflict them with 4 stacks of Vulnerable for 2 Rounds and apply an additional stack of Laceration. Otherwise, there is a 50% chance to increase their Physical Damage Received by +12.5% for 2 Rounds and apply an additional stack of Laceration. Each stack of Vulnerable increases the target's Damage Received by +5%.",
+        "Royal Rend. Scarlet Strike gains: If the target is afflicted with Bleed, there is a 60% chance to afflict them with 4 stacks of Vulnerable for 2 Rounds and apply an additional stack of Laceration. Otherwise, there is a 60% chance to increase their Physical Damage Received by +12.5% for 2 Rounds and apply an additional stack of Laceration. Each stack of Vulnerable increases the target's Damage Received by +5%.",
+        "Royal Rend. Scarlet Strike gains: If the target is afflicted with Bleed, there is a 70% chance to afflict them with 4 stacks of Vulnerable for 2 Rounds and apply an additional stack of Laceration. Otherwise, there is a 70% chance to increase their Physical Damage Received by +12.5% for 2 Rounds and apply an additional stack of Laceration. Each stack of Vulnerable increases the target's Damage Received by +5%.",
+        "Royal Rend. Scarlet Strike gains: If the target is afflicted with Bleed, there is a 85% chance to afflict them with 4 stacks of Vulnerable for 2 Rounds and apply an additional stack of Laceration. Otherwise, there is a 85% chance to increase their Physical Damage Received by +12.5% for 2 Rounds and apply an additional stack of Laceration. Each stack of Vulnerable increases the target's Damage Received by +5%.",
+        "Royal Rend. Scarlet Strike gains: If the target is afflicted with Bleed, there is a 100% chance to afflict them with 4 stacks of Vulnerable for 2 Rounds and apply an additional stack of Laceration. Otherwise, there is a 100% chance to increase their Physical Damage Received by +12.5% for 2 Rounds and apply an additional stack of Laceration. Each stack of Vulnerable increases the target's Damage Received by +5%."
+      ]
+    },
+    {
+      "short": [
+        "Self Damage Received -6%, Initiative +12%",
+        "Self Damage Received -7.2%, Initiative +14.4%",
+        "Self Damage Received -8.4%, Initiative +16.8%",
+        "Self Damage Received -10.2%, Initiative +20.4%",
+        "Self Damage Received -12%, Initiative +24%"
+      ],
+      "desc": [
+        "Nimble Resilience. Start of Combat: Reduce your Damage Received by -6% and increase your Initiative by +12% until the end of combat.",
+        "Nimble Resilience. Start of Combat: Reduce your Damage Received by -7.2% and increase your Initiative by +14.4% until the end of combat.",
+        "Nimble Resilience. Start of Combat: Reduce your Damage Received by -8.4% and increase your Initiative by +16.8% until the end of combat.",
+        "Nimble Resilience. Start of Combat: Reduce your Damage Received by -10.2% and increase your Initiative by +20.4% until the end of combat.",
+        "Nimble Resilience. Start of Combat: Reduce your Damage Received by -12% and increase your Initiative by +24% until the end of combat."
+      ]
+    },
+    {
+      "short": [
+        "25% chance each round: Reflect vs Basic Attacks",
+        "30% chance each round: Reflect vs Basic Attacks",
+        "35% chance each round: Reflect vs Basic Attacks",
+        "42.5% chance each round: Reflect vs Basic Attacks",
+        "50% chance each round: Reflect vs Basic Attacks"
+      ],
+      "desc": [
+        "Queen's Vengeance. Each Round: 25% chance to grant yourself Reflect (100%) versus Basic Attacks for 1 Round. Reflect causes each instance of the specified damage against the target to have a chance to be split between the target and the source of the attack. Each target's mitigation stats affect the final damage they take. Reflect effects are limited to 1 effect per target.",
+        "Queen's Vengeance. Each Round: 30% chance to grant yourself Reflect (100%) versus Basic Attacks for 1 Round. Reflect causes each instance of the specified damage against the target to have a chance to be split between the target and the source of the attack. Each target's mitigation stats affect the final damage they take. Reflect effects are limited to 1 effect per target.",
+        "Queen's Vengeance. Each Round: 35% chance to grant yourself Reflect (100%) versus Basic Attacks for 1 Round. Reflect causes each instance of the specified damage against the target to have a chance to be split between the target and the source of the attack. Each target's mitigation stats affect the final damage they take. Reflect effects are limited to 1 effect per target.",
+        "Queen's Vengeance. Each Round: 42.5% chance to grant yourself Reflect (100%) versus Basic Attacks for 1 Round. Reflect causes each instance of the specified damage against the target to have a chance to be split between the target and the source of the attack. Each target's mitigation stats affect the final damage they take. Reflect effects are limited to 1 effect per target.",
+        "Queen's Vengeance. Each Round: 50% chance to grant yourself Reflect (100%) versus Basic Attacks for 1 Round. Reflect causes each instance of the specified damage against the target to have a chance to be split between the target and the source of the attack. Each target's mitigation stats affect the final damage they take. Reflect effects are limited to 1 effect per target."
+      ]
+    },
+    {
+      "short": [
+        "Strength +22% & Initiative +12.5% to the highest-Strength Ally",
+        "Strength +26.4% & Initiative +15% to the highest-Strength Ally",
+        "Strength +30.8% & Initiative +17.5% to the highest-Strength Ally",
+        "Strength +37.4% & Initiative +21.25% to the highest-Strength Ally",
+        "Strength +44% & Initiative +25% to the highest-Strength Ally"
+      ],
+      "desc": [
+        "Brisk Might. Start of Combat: Increase the Strength by +22% and Initiative by +12.5% of the Ally with the highest Strength until the end of combat. Both effects are enhanced by Intelligence.",
+        "Brisk Might. Start of Combat: Increase the Strength by +26.4% and Initiative by +15% of the Ally with the highest Strength until the end of combat. Both effects are enhanced by Intelligence.",
+        "Brisk Might. Start of Combat: Increase the Strength by +30.8% and Initiative by +17.5% of the Ally with the highest Strength until the end of combat. Both effects are enhanced by Intelligence.",
+        "Brisk Might. Start of Combat: Increase the Strength by +37.4% and Initiative by +21.25% of the Ally with the highest Strength until the end of combat. Both effects are enhanced by Intelligence.",
+        "Brisk Might. Start of Combat: Increase the Strength by +44% and Initiative by +25% of the Ally with the highest Strength until the end of combat. Both effects are enhanced by Intelligence."
+      ]
+    },
+    {
+      "short": [
+        "Rounds 3, 6, 9: Physical hit on 3 Enemies (+40%), 40% chance of Laceration",
+        "Rounds 3, 6, 9: Physical hit on 3 Enemies (+52%), 52% chance of Laceration",
+        "Rounds 3, 6, 9: Physical hit on 3 Enemies (+64%), 64% chance of Laceration",
+        "Rounds 3, 6, 9: Physical hit on 3 Enemies (+80%), 80% chance of Laceration",
+        "Rounds 3, 6, 9: Physical hit on 3 Enemies (+100%), 100% chance of Laceration"
+      ],
+      "desc": [
+        "The Red Queen. Rounds 3, 6, 9: Deal Physical Damage to 3 Enemies in any lane (Damage Rate: +40%). Additionally, there is a 40% chance to apply 1 stack of Laceration to them. Apply an additional stack of Laceration to targets afflicted with Bleed.",
+        "The Red Queen. Rounds 3, 6, 9: Deal Physical Damage to 3 Enemies in any lane (Damage Rate: +52%). Additionally, there is a 52% chance to apply 1 stack of Laceration to them. Apply an additional stack of Laceration to targets afflicted with Bleed.",
+        "The Red Queen. Rounds 3, 6, 9: Deal Physical Damage to 3 Enemies in any lane (Damage Rate: +64%). Additionally, there is a 64% chance to apply 1 stack of Laceration to them. Apply an additional stack of Laceration to targets afflicted with Bleed.",
+        "The Red Queen. Rounds 3, 6, 9: Deal Physical Damage to 3 Enemies in any lane (Damage Rate: +80%). Additionally, there is a 80% chance to apply 1 stack of Laceration to them. Apply an additional stack of Laceration to targets afflicted with Bleed.",
+        "The Red Queen. Rounds 3, 6, 9: Deal Physical Damage to 3 Enemies in any lane (Damage Rate: +100%). Additionally, there is a 100% chance to apply 1 stack of Laceration to them. Apply an additional stack of Laceration to targets afflicted with Bleed."
+      ]
+    }
+  ],
+  "Smoketail": [
+    {
+      "short": [
+        "Weakened enemies: Tactical & Fire Damage Dealt -9% (x2 vs Champions)",
+        "Weakened enemies: Tactical & Fire Damage Dealt -11% (x2 vs Champions)",
+        "Weakened enemies: Tactical & Fire Damage Dealt -13% (x2 vs Champions)",
+        "Weakened enemies: Tactical & Fire Damage Dealt -15% (x2 vs Champions)",
+        "Weakened enemies: Tactical & Fire Damage Dealt -18% (x2 vs Champions)"
+      ],
+      "desc": [
+        "Ashen Phantom. Start of Each Round: Reduce the Tactical and Fire Damage dealt of all enemies afflicted with Weakened by -9%, until the end of the round. If the enemy is a Champion, double this effect.",
+        "Ashen Phantom. Start of Each Round: Reduce the Tactical and Fire Damage dealt of all enemies afflicted with Weakened by -11%, until the end of the round. If the enemy is a Champion, double this effect.",
+        "Ashen Phantom. Start of Each Round: Reduce the Tactical and Fire Damage dealt of all enemies afflicted with Weakened by -13%, until the end of the round. If the enemy is a Champion, double this effect.",
+        "Ashen Phantom. Start of Each Round: Reduce the Tactical and Fire Damage dealt of all enemies afflicted with Weakened by -15%, until the end of the round. If the enemy is a Champion, double this effect.",
+        "Ashen Phantom. Start of Each Round: Reduce the Tactical and Fire Damage dealt of all enemies afflicted with Weakened by -18%, until the end of the round. If the enemy is a Champion, double this effect."
+      ]
+    },
+    {
+      "short": [
+        "30% chance each round: Initiative & Intelligence -20% + Burn on 1 Enemy (Left Flank first)",
+        "36% chance each round: Initiative & Intelligence -24% + Burn on 1 Enemy (Left Flank first)",
+        "42% chance each round: Initiative & Intelligence -28% + Burn on 1 Enemy (Left Flank first)",
+        "51% chance each round: Initiative & Intelligence -34% + Burn on 1 Enemy (Left Flank first)",
+        "60% chance each round: Initiative & Intelligence -40% + Burn on 1 Enemy (Left Flank first)"
+      ],
+      "desc": [
+        "Ember Snare. Each Round: 30% chance to reduce the Initiative and Intelligence by -20% (enhanced by Instinct) and afflict Burn (Damage Rate: +20%) on 1 Enemy in any lane (prioritizes the Left Flank). Each effect lasts for 2 round(s). Burn deals Fire Damage to the target each round.",
+        "Ember Snare. Each Round: 36% chance to reduce the Initiative and Intelligence by -24% (enhanced by Instinct) and afflict Burn (Damage Rate: +20%) on 1 Enemy in any lane (prioritizes the Left Flank). Each effect lasts for 2 round(s). Burn deals Fire Damage to the target each round.",
+        "Ember Snare. Each Round: 42% chance to reduce the Initiative and Intelligence by -28% (enhanced by Instinct) and afflict Burn (Damage Rate: +20%) on 1 Enemy in any lane (prioritizes the Left Flank). Each effect lasts for 2 round(s). Burn deals Fire Damage to the target each round.",
+        "Ember Snare. Each Round: 51% chance to reduce the Initiative and Intelligence by -34% (enhanced by Instinct) and afflict Burn (Damage Rate: +20%) on 1 Enemy in any lane (prioritizes the Left Flank). Each effect lasts for 2 round(s). Burn deals Fire Damage to the target each round.",
+        "Ember Snare. Each Round: 60% chance to reduce the Initiative and Intelligence by -40% (enhanced by Instinct) and afflict Burn (Damage Rate: +20%) on 1 Enemy in any lane (prioritizes the Left Flank). Each effect lasts for 2 round(s). Burn deals Fire Damage to the target each round."
+      ]
+    },
+    {
+      "short": [
+        "Per Weakened enemy: Intelligence, Instinct & Initiative -7% on 3 Enemies (more vs Champions)",
+        "Per Weakened enemy: Intelligence, Instinct & Initiative -8% on 3 Enemies (more vs Champions)",
+        "Per Weakened enemy: Intelligence, Instinct & Initiative -10% on 3 Enemies (more vs Champions)",
+        "Per Weakened enemy: Intelligence, Instinct & Initiative -12% on 3 Enemies (more vs Champions)",
+        "Per Weakened enemy: Intelligence, Instinct & Initiative -14% on 3 Enemies (more vs Champions)"
+      ],
+      "desc": [
+        "Unraveled. Start of Each Round: For each enemy that is Weakened, reduce the Intelligence, Instinct, and Initiative by -7% (enhanced by Intelligence) of 3 Enemies in any lane until the end of the round. If the Weakened enemy is a Champion, increase this effect.",
+        "Unraveled. Start of Each Round: For each enemy that is Weakened, reduce the Intelligence, Instinct, and Initiative by -8% (enhanced by Intelligence) of 3 Enemies in any lane until the end of the round. If the Weakened enemy is a Champion, increase this effect.",
+        "Unraveled. Start of Each Round: For each enemy that is Weakened, reduce the Intelligence, Instinct, and Initiative by -10% (enhanced by Intelligence) of 3 Enemies in any lane until the end of the round. If the Weakened enemy is a Champion, increase this effect.",
+        "Unraveled. Start of Each Round: For each enemy that is Weakened, reduce the Intelligence, Instinct, and Initiative by -12% (enhanced by Intelligence) of 3 Enemies in any lane until the end of the round. If the Weakened enemy is a Champion, increase this effect.",
+        "Unraveled. Start of Each Round: For each enemy that is Weakened, reduce the Intelligence, Instinct, and Initiative by -14% (enhanced by Intelligence) of 3 Enemies in any lane until the end of the round. If the Weakened enemy is a Champion, increase this effect."
+      ]
+    },
+    {
+      "short": [
+        "Fire Damage Received +10% on 1 Enemy in the same lane",
+        "Fire Damage Received +12% on 1 Enemy in the same lane",
+        "Fire Damage Received +14% on 1 Enemy in the same lane",
+        "Fire Damage Received +17% on 1 Enemy in the same lane",
+        "Fire Damage Received +20% on 1 Enemy in the same lane"
+      ],
+      "desc": [
+        "Backdraft. Start of Combat: Increase the Fire Damage Received by +10% of 1 Enemy in the same lane until the end of combat.",
+        "Backdraft. Start of Combat: Increase the Fire Damage Received by +12% of 1 Enemy in the same lane until the end of combat.",
+        "Backdraft. Start of Combat: Increase the Fire Damage Received by +14% of 1 Enemy in the same lane until the end of combat.",
+        "Backdraft. Start of Combat: Increase the Fire Damage Received by +17% of 1 Enemy in the same lane until the end of combat.",
+        "Backdraft. Start of Combat: Increase the Fire Damage Received by +20% of 1 Enemy in the same lane until the end of combat."
+      ]
+    },
+    {
+      "short": [
+        "Veilflame: Rounds 3, 6, 9 Fire hit on 3 Enemies (+30%), triple vs Champions",
+        "Veilflame: Rounds 3, 6, 9 Fire hit on 3 Enemies (+39%), triple vs Champions",
+        "Veilflame: Rounds 3, 6, 9 Fire hit on 3 Enemies (+48%), triple vs Champions",
+        "Veilflame: Rounds 3, 6, 9 Fire hit on 3 Enemies (+60%), triple vs Champions",
+        "Veilflame: Rounds 3, 6, 9 Fire hit on 3 Enemies (+75%), triple vs Champions"
+      ],
+      "desc": [
+        "Champion's Scourge. Veilflame gains: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +30%). Deal triple the damage to enemy Champion dragons.",
+        "Champion's Scourge. Veilflame gains: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +39%). Deal triple the damage to enemy Champion dragons.",
+        "Champion's Scourge. Veilflame gains: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +48%). Deal triple the damage to enemy Champion dragons.",
+        "Champion's Scourge. Veilflame gains: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +60%). Deal triple the damage to enemy Champion dragons.",
+        "Champion's Scourge. Veilflame gains: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +75%). Deal triple the damage to enemy Champion dragons."
       ]
     }
   ]

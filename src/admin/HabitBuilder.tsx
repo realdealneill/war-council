@@ -57,6 +57,8 @@ Object.assign(EFFECT_LABELS, {
   copyDebuff: "Copy enemy's debuff",
   copyBuff: "Copy enemy's buff",
   reactive: "Reactive (varies)",
+  reflect: "Reflect",
+  laceration: "Laceration",
 });
 const EFFECT_OPTIONS = Object.keys(EFFECT_LABELS).sort((a, b) => EFFECT_LABELS[a].localeCompare(EFFECT_LABELS[b]));
 

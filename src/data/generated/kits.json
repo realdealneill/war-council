@@ -2916,9 +2916,7 @@
           "cleanse",
           "evasion"
         ],
-        "self": [
-          "evasion"
-        ],
+        "self": [],
         "wants": []
       },
       {
@@ -3057,6 +3055,183 @@
           "weakened",
           "slow"
         ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      }
+    ]
+  },
+  "Meleys": {
+    "command": "Odd-numbered Rounds: Deal Physical Damage to the Enemy with the highest Initiative (Damage Rate: +135%). Additionally, afflict the target with 1 stack of Laceration (max 8 stacks). Each stack of Laceration reduces the target's Initiative by -7% (enhanced by Strength).",
+    "upgrades": [],
+    "vanguard": {
+      "text": "Reduce your Damage Received by -8%. Increase Tactical Damage Dealt by +16% of the Ally deployed in the Left Flank.",
+      "self": [
+        {
+          "kind": "mitigation",
+          "pct": 0.08
+        }
+      ],
+      "selfText": "Damage Received -8%",
+      "flank": [
+        {
+          "kind": "damage",
+          "type": "tactical",
+          "pct": 0.16
+        }
+      ],
+      "flankPos": "left",
+      "flankText": "Tactical Damage +16%"
+    },
+    "effects": [
+      {
+        "star": 1,
+        "source": "command",
+        "applies": [
+          "slow",
+          "debuff"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 2,
+        "source": "habit1",
+        "applies": [
+          "vulnerable",
+          "slow"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 4,
+        "source": "habit2",
+        "applies": [],
+        "grants": [],
+        "self": [
+          "mitigation"
+        ],
+        "wants": []
+      },
+      {
+        "star": 6,
+        "source": "habit3",
+        "applies": [],
+        "grants": [],
+        "self": [
+          "mitigation"
+        ],
+        "wants": []
+      },
+      {
+        "star": 8,
+        "source": "habit4",
+        "applies": [],
+        "grants": [
+          "buff"
+        ],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 10,
+        "source": "habit5",
+        "applies": [
+          "slow"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      }
+    ]
+  },
+  "Smoketail": {
+    "command": "Rounds 2, 5, 8: Deal Fire Damage to 2 Enemies within adjacency (Damage Rate: +75%). Additionally, grant yourself Evade (Rate: 10%) for 1 round(s). If Veilflame dealt Fire Damage to an enemy Champion, double your chances to Evade. Evade causes each instance of damage against the target to have a chance to be ignored. At 10 Stars: Rounds 3, 6, 9: Deal Fire Damage to 3 Enemies in any lane (Damage Rate: +30%). Deal triple the damage to enemy Champion dragons.",
+    "upgrades": [],
+    "vanguard": {
+      "text": "Increase your Fire Damage Dealt by +16%. Increase Strength and Initiative by +20 of the Ally deployed in the Right Flank.",
+      "self": [
+        {
+          "kind": "damage",
+          "type": "fire",
+          "pct": 0.16
+        }
+      ],
+      "selfText": "Fire Damage +16%",
+      "flank": [
+        {
+          "kind": "stat",
+          "stats": [
+            "strength",
+            "initiative"
+          ],
+          "flat": 20
+        }
+      ],
+      "flankPos": "right",
+      "flankText": "Strength & Initiative +20"
+    },
+    "effects": [
+      {
+        "star": 1,
+        "source": "command",
+        "applies": [],
+        "grants": [],
+        "self": [
+          "evasion"
+        ],
+        "wants": []
+      },
+      {
+        "star": 2,
+        "source": "habit1",
+        "applies": [
+          "debuff"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 4,
+        "source": "habit2",
+        "applies": [
+          "burn",
+          "slow",
+          "debuff"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 6,
+        "source": "habit3",
+        "applies": [
+          "debuff",
+          "slow"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 8,
+        "source": "habit4",
+        "applies": [
+          "vulnerable"
+        ],
+        "grants": [],
+        "self": [],
+        "wants": []
+      },
+      {
+        "star": 10,
+        "source": "habit5",
+        "applies": [],
         "grants": [],
         "self": [],
         "wants": []

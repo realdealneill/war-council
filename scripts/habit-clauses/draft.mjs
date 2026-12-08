@@ -224,6 +224,25 @@ export const DRAFT = {
       { k: "stat", w: "strength", v: "+25%", ch: "40%", t: "ally:1:other:adj", at: "r1", d: 3, e: "instinct", g: 1 },
     ],
   ],
+  Meleys: [
+    [
+      { k: "effect", w: "vulnerable", v: "+5%", ch: "50%", t: "enemy:1:hi=initiative", at: "odd", d: 2, c: "target:bleed", b: [{ c: "target:bleed", x: 4 }], n: "Royal Rend: 4 stacks at once (+20%) on Scarlet Strike's target when it has Bleed", vs: ["Fast (high-Initiative) dragons"] },
+      { k: "dmgRecv", w: "physical", v: "+12.5%", ch: "50%@2", t: "enemy:1:hi=initiative", at: "odd", d: 2, n: "Royal Rend when the target has no Bleed; also +1 Laceration stack either way" },
+    ],
+    [
+      { k: "dmgRecv", w: "all", v: "-6%", t: "self", at: "combat" },
+      { k: "stat", w: "initiative", v: "+12%", t: "self", at: "combat" },
+    ],
+    [{ k: "effect", w: "reflect", v: "100%", ch: "25%", t: "self", at: "each", d: 1, skip: "enemyDep", n: "Queen's Vengeance: Reflect vs Basic Attacks only", vs: ["Basic-attack-heavy armies"] }],
+    [
+      { k: "stat", w: "strength", v: "+22%", t: "ally:1:hi=strength", at: "combat", e: "intelligence", n: "Brisk Might" },
+      { k: "stat", w: "initiative", v: "+12.5%", t: "ally:1:hi=strength", at: "combat", e: "intelligence", n: "Brisk Might" },
+    ],
+    [
+      { k: "hit", w: "physical", v: "+40%", t: "enemy:3", at: "r3,6,9" },
+      { k: "effect", w: "slow", ch: "40%", t: "enemy:3", at: "r3,6,9", d: "combat", b: [{ c: "target:bleed", x: 2 }], n: "1 Laceration stack (the Command's -7% Initiative each, max 8); a 2nd stack on targets with Bleed" },
+    ],
+  ],
   Moondancer: [
     [
       { k: "effect", w: "risingTide", ch: "25%", t: "self", at: "r1,3,5", d: "combat", b: [{ c: "anyAlly:advantage", ch: "50%" }], n: "+1 Rising Tide stack" },
@@ -357,6 +376,16 @@ export const DRAFT = {
       { k: "effect", w: "firstStrike", ch: "14%", t: "ally:1:other:hi=strength", at: "each", d: 2, g: 1 },
     ],
   ],
+  Smoketail: [
+    [{ k: "dmgDealt", w: ["tactical", "fire"], v: "-9%", t: "enemy:all", at: "each", d: "round", c: "target:weakened", b: [{ c: "enemyComp:champion", x: 2 }], n: "Ashen Phantom: only on enemies that are Weakened (she applies none herself)", vs: ["Tactical damage dealers", "Fire damage dealers", "Champion-heavy armies"] }],
+    [
+      { k: "stat", w: ["initiative", "intelligence"], v: "-20%", ch: "30%", t: "enemy:1:prio=left", at: "each", d: 2, e: "instinct", g: 1 },
+      { k: "effect", w: "burn", v: "+20%", ch: "30%", t: "enemy:1:prio=left", at: "each", d: 2, g: 1 },
+    ],
+    [{ k: "stat", w: ["intelligence", "instinct", "initiative"], v: "-7%", t: "enemy:3", at: "each", d: "round", e: "intelligence", c: "anyEnemy:weakened", st: { max: 3 }, b: [{ c: "enemyComp:champion", x: 1.5 }], n: "Unraveled: once per Weakened enemy (up to 3); about 1.5x vs a Weakened Champion (in-game table)", vs: ["Champion-heavy armies"] }],
+    [{ k: "dmgRecv", w: "fire", v: "+10%", t: "enemy:1:lane", at: "combat" }],
+    [{ k: "hit", w: "fire", v: "+30%", t: "enemy:3", at: "r3,6,9", b: [{ c: "enemyComp:champion", x: 3 }], n: "Champion's Scourge: triple damage to enemy Champions", vs: ["Champion-heavy armies"] }],
+  ],
   Solstryker: [
     [{ k: "stat", w: "strength", v: "-2%", t: "enemy:all", at: "each", d: "combat", st: { max: 10 }, n: "Steady Erosion, 1 guaranteed stack per round" }],
     [{ k: "stat", w: ["strength", "initiative"], v: "-15%", t: "enemy:2:adj", at: "r1", d: 3, e: "instinct", n: "Lv2-5 scraped text says Intelligence; confirmed Initiative in-game" }],
@@ -366,11 +395,14 @@ export const DRAFT = {
   ],
   Starshower: [
     [
-      { k: "cleanse", w: "ally:1:negative", ch: "15%", t: "ally:2", at: "each", g: 1, skip: "enemyDep" },
-      { k: "effect", w: "evasion", v: "10%", ch: "15%", t: "ally:2", at: "each", d: 1, g: 1 },
+      { k: "cleanse", w: "ally:1:negative", ch: "15%", t: "ally:2:other", at: "each", g: 1, skip: "enemyDep" },
+      { k: "effect", w: "evasion", v: "10%", ch: "15%", t: "ally:2:other", at: "each", d: 1, g: 1 },
     ],
     [{ k: "stat", w: ["intelligence", "initiative"], v: "+5%", sg: "-", t: "enemy:3", at: "combat", e: "instinct", n: "text says 'Reduce ... by +5%'" }],
-    [{ k: "cmd", w: "tactical", v: "+130%", n: "Starfall: damage when consuming Solar Flare; once in R6-10, marks 3 enemies if none are marked" }],
+    [
+      { k: "cmd", w: "tactical", v: "+130%", n: "Starfall: damage when consuming Solar Flare" },
+      { k: "effect", w: "solarFlare", t: "enemy:3", at: "r8", d: "combat", n: "Re-mark once per combat in R6-10 when no enemy is marked; at a 50% consume chance per round the first 3 marks are usually gone by ~R7, so modeled as one re-mark at R8 (1-2 more consumes)" },
+    ],
     [{ k: "dmgRecv", w: "tactical", v: "+10%", t: "enemy:1:lane", at: "combat" }],
     [
       {
@@ -650,6 +682,10 @@ export const COMMANDS = {
     { k: "hit", w: "tactical", v: "+100%", t: "enemy:1:lane", at: "r2,4,7,9" },
     { k: "heal", v: "+70%", t: "ally:3", at: "r3,6,9", e: "instinct" },
   ],
+  Meleys: [
+    { k: "hit", w: "physical", v: "+135%", t: "enemy:1:hi=initiative", at: "odd", n: "Scarlet Strike" },
+    { k: "stat", w: "initiative", v: "-7%", t: "enemy:1:hi=initiative", at: "odd", d: "combat", e: "strength", st: { max: 8 }, n: "Laceration: 1 stack per odd round on the same target (max 8)" },
+  ],
   Moondancer: [
     { k: "effect", w: "crescentBlade", t: "ally:1:other:breed=sentinel", at: "r1", d: "combat", n: "that Sentinel's Tactical damage/Recovery then feeds Rising Tide" },
     { k: "effect", w: "risingTide", ch: "50%", t: "self", at: "each", d: "combat", c: "anyAlly:crescentBlade", n: "+1 stack when the Crescent Blade holder deals Tactical damage or heals (max 8)" },
@@ -683,6 +719,10 @@ export const COMMANDS = {
     { k: "stat", w: "strength", v: "+18%", ch: "30%", t: "ally:1:other:hi=strength", at: "each", d: 2, e: "instinct", g: 1 },
     { k: "stat", w: "initiative", v: "+9%", ch: "30%", t: "ally:1:other:hi=strength", at: "each", d: 2, e: "instinct", g: 1 },
     { k: "hit", w: "tactical", v: "+50%", t: "enemy:2:adj", at: "r2,4,7,9" },
+  ],
+  Smoketail: [
+    { k: "hit", w: "fire", v: "+75%", t: "enemy:2:adj", at: "r2,5,8", n: "Veilflame" },
+    { k: "effect", w: "evasion", v: "10%", t: "self", at: "r2,5,8", d: 1, b: [{ c: "enemyComp:champion", x: 2 }], n: "Evade chance doubles if Veilflame hit an enemy Champion" },
   ],
   Solstryker: [
     { k: "hit", w: "physical", v: "+30%", t: "enemy:1", at: "odd", n: "after each basic attack, on its target" },

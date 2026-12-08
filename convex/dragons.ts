@@ -67,3 +67,49 @@ export const updateStats = mutation({
     return null;
   },
 });
+
+// Adds catalog dragons that are in src/data/generated/dragons.json but not yet
+// in this table (new releases), with their ★1 base stats when the JSON has
+// them. For existing rows it only syncs base stats the JSON gives; nothing
+// else is touched. Run after adding or updating a dragon:
+//   npx convex run dragons:seedMissing
+export const seedMissing = internalMutation({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => {
+    const added: string[] = [];
+    for (const d of seedDragons as Array<Record<string, unknown> & { name: string }>) {
+      const existing = await ctx.db.query("dragons").withIndex("by_name", (q) => q.eq("name", d.name)).first();
+      const num = (k: string) => (typeof d[k] === "number" ? (d[k] as number) : undefined);
+      if (existing) {
+        // Base stats given in the JSON win (they come from the game's stat page).
+        const patch: Partial<Record<"baseStrength" | "baseIntelligence" | "baseInstinct" | "baseInitiative", number>> = {};
+        for (const k of ["baseStrength", "baseIntelligence", "baseInstinct", "baseInitiative"] as const) {
+          const v = num(k);
+          if (v != null && existing[k] !== v) patch[k] = v;
+        }
+        if (Object.keys(patch).length) {
+          await ctx.db.patch(existing._id, patch);
+          added.push(`${d.name} (base stats updated)`);
+        }
+        continue;
+      }
+      await ctx.db.insert("dragons", {
+        name: d.name,
+        rarity: d.rarity as "rare" | "epic" | "legendary" | "mythic",
+        breed: d.breed as "champion" | "hunter" | "sentinel" | "warrior",
+        role: d.role as "tank" | "physical" | "tactical" | "fire" | "healer" | "control",
+        damageType: d.damageType as "physical" | "tactical" | "fire" | "none",
+        notes: d.notes as string | undefined,
+        isNew: d.isNew as boolean | undefined,
+        affinity: d.affinity as Record<"cavalry" | "shieldbearers" | "archers" | "spearmen" | "siege", "+" | "-" | 0>,
+        baseStrength: num("baseStrength"),
+        baseIntelligence: num("baseIntelligence"),
+        baseInstinct: num("baseInstinct"),
+        baseInitiative: num("baseInitiative"),
+      });
+      added.push(d.name);
+    }
+    return added;
+  },
+});

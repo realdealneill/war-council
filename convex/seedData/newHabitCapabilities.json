@@ -1,0 +1,713 @@
+[
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 0,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "hit",
+        "what": [
+          "physical"
+        ],
+        "timing": {
+          "mode": "odd"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "highest:initiative",
+          "filter": true
+        },
+        "valueByLevel": [
+          135,
+          135,
+          135,
+          135,
+          135
+        ],
+        "note": "Scarlet Strike"
+      },
+      {
+        "kind": "stat",
+        "what": [
+          "initiative"
+        ],
+        "timing": {
+          "mode": "odd"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "highest:initiative",
+          "filter": true
+        },
+        "duration": "combat",
+        "valueByLevel": [
+          -7,
+          -7,
+          -7,
+          -7,
+          -7
+        ],
+        "enhancedBy": "strength",
+        "stack": {
+          "max": 8
+        },
+        "note": "Laceration: 1 stack per odd round on the same target (max 8)"
+      }
+    ]
+  },
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 1,
+    "isCommandHabit": true,
+    "clauses": [
+      {
+        "kind": "effect",
+        "what": [
+          "vulnerable"
+        ],
+        "timing": {
+          "mode": "odd"
+        },
+        "conditions": [
+          {
+            "scope": "target",
+            "value": "bleed"
+          }
+        ],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "target",
+              "value": "bleed"
+            },
+            "multiplier": 4
+          }
+        ],
+        "bestAgainst": [
+          "Fast (high-Initiative) dragons"
+        ],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "highest:initiative",
+          "filter": true
+        },
+        "duration": 2,
+        "valueByLevel": [
+          5,
+          5,
+          5,
+          5,
+          5
+        ],
+        "chanceByLevel": [
+          50,
+          60,
+          70,
+          85,
+          100
+        ],
+        "note": "Royal Rend: 4 stacks at once (+20%) on Scarlet Strike's target when it has Bleed"
+      },
+      {
+        "kind": "dmgRecv",
+        "what": [
+          "physical"
+        ],
+        "timing": {
+          "mode": "odd"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "highest:initiative",
+          "filter": true
+        },
+        "duration": 2,
+        "valueByLevel": [
+          12.5,
+          12.5,
+          12.5,
+          12.5,
+          12.5
+        ],
+        "chanceByLevel": [
+          50,
+          60,
+          70,
+          85,
+          100
+        ],
+        "note": "Royal Rend when the target has no Bleed; also +1 Laceration stack either way"
+      }
+    ]
+  },
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 2,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "dmgRecv",
+        "what": [
+          "all"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "self"
+        },
+        "valueByLevel": [
+          -6,
+          -7.2,
+          -8.4,
+          -10.2,
+          -12
+        ]
+      },
+      {
+        "kind": "stat",
+        "what": [
+          "initiative"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "self"
+        },
+        "valueByLevel": [
+          12,
+          14.4,
+          16.8,
+          20.4,
+          24
+        ]
+      }
+    ]
+  },
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 3,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "effect",
+        "what": [
+          "reflect"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [
+          "Basic-attack-heavy armies"
+        ],
+        "target": {
+          "side": "self"
+        },
+        "duration": 1,
+        "valueByLevel": [
+          100,
+          100,
+          100,
+          100,
+          100
+        ],
+        "chanceByLevel": [
+          25,
+          30,
+          35,
+          42.5,
+          50
+        ],
+        "skip": "enemyDep",
+        "note": "Queen's Vengeance: Reflect vs Basic Attacks only"
+      }
+    ]
+  },
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 4,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "stat",
+        "what": [
+          "strength"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "ally",
+          "count": 1,
+          "prefer": "highest:strength",
+          "filter": true
+        },
+        "valueByLevel": [
+          22,
+          26.4,
+          30.8,
+          37.4,
+          44
+        ],
+        "enhancedBy": "intelligence",
+        "note": "Brisk Might"
+      },
+      {
+        "kind": "stat",
+        "what": [
+          "initiative"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "ally",
+          "count": 1,
+          "prefer": "highest:strength",
+          "filter": true
+        },
+        "valueByLevel": [
+          12.5,
+          15,
+          17.5,
+          21.25,
+          25
+        ],
+        "enhancedBy": "intelligence",
+        "note": "Brisk Might"
+      }
+    ]
+  },
+  {
+    "dragonName": "Meleys",
+    "habitSlot": 5,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "hit",
+        "what": [
+          "physical"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            3,
+            6,
+            9
+          ]
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "valueByLevel": [
+          40,
+          52,
+          64,
+          80,
+          100
+        ]
+      },
+      {
+        "kind": "effect",
+        "what": [
+          "slow"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            3,
+            6,
+            9
+          ]
+        },
+        "conditions": [],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "target",
+              "value": "bleed"
+            },
+            "multiplier": 2
+          }
+        ],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "duration": "combat",
+        "chanceByLevel": [
+          40,
+          52,
+          64,
+          80,
+          100
+        ],
+        "note": "1 Laceration stack (the Command's -7% Initiative each, max 8); a 2nd stack on targets with Bleed"
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 0,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "hit",
+        "what": [
+          "fire"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            2,
+            5,
+            8
+          ]
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 2,
+          "scope": "adjacent"
+        },
+        "valueByLevel": [
+          75,
+          75,
+          75,
+          75,
+          75
+        ],
+        "note": "Veilflame"
+      },
+      {
+        "kind": "effect",
+        "what": [
+          "evasion"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            2,
+            5,
+            8
+          ]
+        },
+        "conditions": [],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "enemyComp",
+              "value": "champion"
+            },
+            "multiplier": 2
+          }
+        ],
+        "bestAgainst": [],
+        "target": {
+          "side": "self"
+        },
+        "duration": 1,
+        "valueByLevel": [
+          10,
+          10,
+          10,
+          10,
+          10
+        ],
+        "note": "Evade chance doubles if Veilflame hit an enemy Champion"
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 1,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "dmgDealt",
+        "what": [
+          "tactical",
+          "fire"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [
+          {
+            "scope": "target",
+            "value": "weakened"
+          }
+        ],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "enemyComp",
+              "value": "champion"
+            },
+            "multiplier": 2
+          }
+        ],
+        "bestAgainst": [
+          "Tactical damage dealers",
+          "Fire damage dealers",
+          "Champion-heavy armies"
+        ],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "duration": "round",
+        "valueByLevel": [
+          -9,
+          -11,
+          -13,
+          -15,
+          -18
+        ],
+        "note": "Ashen Phantom: only on enemies that are Weakened (she applies none herself)"
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 2,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "stat",
+        "what": [
+          "initiative",
+          "intelligence"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "lane:left",
+          "filter": false
+        },
+        "duration": 2,
+        "valueByLevel": [
+          -20,
+          -24,
+          -28,
+          -34,
+          -40
+        ],
+        "chanceByLevel": [
+          30,
+          36,
+          42,
+          51,
+          60
+        ],
+        "enhancedBy": "instinct",
+        "rollGroup": 1
+      },
+      {
+        "kind": "effect",
+        "what": [
+          "burn"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "prefer": "lane:left",
+          "filter": false
+        },
+        "duration": 2,
+        "valueByLevel": [
+          20,
+          20,
+          20,
+          20,
+          20
+        ],
+        "chanceByLevel": [
+          30,
+          36,
+          42,
+          51,
+          60
+        ],
+        "rollGroup": 1
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 3,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "stat",
+        "what": [
+          "intelligence",
+          "instinct",
+          "initiative"
+        ],
+        "timing": {
+          "mode": "each"
+        },
+        "conditions": [
+          {
+            "scope": "anyEnemy",
+            "value": "weakened"
+          }
+        ],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "enemyComp",
+              "value": "champion"
+            },
+            "multiplier": 1.5
+          }
+        ],
+        "bestAgainst": [
+          "Champion-heavy armies"
+        ],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "duration": "round",
+        "valueByLevel": [
+          -7,
+          -8,
+          -10,
+          -12,
+          -14
+        ],
+        "enhancedBy": "intelligence",
+        "stack": {
+          "max": 3
+        },
+        "note": "Unraveled: once per Weakened enemy (up to 3); about 1.5x vs a Weakened Champion (in-game table)"
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 4,
+    "isCommandHabit": false,
+    "clauses": [
+      {
+        "kind": "dmgRecv",
+        "what": [
+          "fire"
+        ],
+        "timing": {
+          "mode": "combat"
+        },
+        "conditions": [],
+        "boosts": [],
+        "bestAgainst": [],
+        "target": {
+          "side": "enemy",
+          "count": 1,
+          "scope": "sameLane"
+        },
+        "valueByLevel": [
+          10,
+          12,
+          14,
+          17,
+          20
+        ]
+      }
+    ]
+  },
+  {
+    "dragonName": "Smoketail",
+    "habitSlot": 5,
+    "isCommandHabit": true,
+    "clauses": [
+      {
+        "kind": "hit",
+        "what": [
+          "fire"
+        ],
+        "timing": {
+          "mode": "rounds",
+          "rounds": [
+            3,
+            6,
+            9
+          ]
+        },
+        "conditions": [],
+        "boosts": [
+          {
+            "condition": {
+              "scope": "enemyComp",
+              "value": "champion"
+            },
+            "multiplier": 3
+          }
+        ],
+        "bestAgainst": [
+          "Champion-heavy armies"
+        ],
+        "target": {
+          "side": "enemy",
+          "count": 3
+        },
+        "valueByLevel": [
+          30,
+          39,
+          48,
+          60,
+          75
+        ],
+        "note": "Champion's Scourge: triple damage to enemy Champions"
+      }
+    ]
+  }
+]

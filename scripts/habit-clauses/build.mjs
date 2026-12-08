@@ -22,7 +22,7 @@ const NUM = /[+-]?\d+(?:\.\d+)?%?/g;
 const KINDS = new Set(["stat", "dmgDealt", "dmgRecv", "recovDealt", "recovRecv", "hit", "heal", "effect", "cleanse", "cmd"]);
 // A habit that modifies or adds to its dragon's Command. "(Command & Habits)"
 // is just a damage-type qualifier, so it doesn't count.
-const COMMAND_HABIT = /Command (deal|gains|apply|increase|reduce)|(Crescent Blade|Starfall|Blazing Fury|Feral Strike|Bronze Fury) gains/;
+const COMMAND_HABIT = /Command (deal|gains|apply|increase|reduce)|(Crescent Blade|Starfall|Blazing Fury|Feral Strike|Bronze Fury|Scarlet Strike|Veilflame) gains/;
 
 function makeLevels(where, texts) {
   const toks = texts.map((d) => d.match(NUM) ?? []);

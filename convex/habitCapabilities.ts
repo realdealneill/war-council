@@ -1,5 +1,7 @@
 import { v } from "convex/values";
-import { mutation, query } from "./_generated/server";
+import { internalMutation, mutation, query } from "./_generated/server";
+import newSkills from "./seedData/newHabitCapabilities.json";
+import skillUpdates from "./seedData/habitUpdates.json";
 import { clause, habitCapabilityFields } from "./schema";
 
 const habitCapabilityDoc = v.object({ ...habitCapabilityFields, _id: v.id("habitCapabilities"), _creationTime: v.number() });
@@ -59,5 +61,69 @@ export const save = mutation({
       });
     }
     return null;
+  },
+});
+
+// Adds the Command/Habit clauses for newly released dragons from
+// convex/seedData/newHabitCapabilities.json (built and number-checked by
+// scripts/habit-clauses/build.mjs). Only fills skills that have no row yet,
+// so Habit Builder edits are never overwritten. Run after dragons:seedMissing:
+//   npx convex run habitCapabilities:seedNew
+export const seedNew = internalMutation({
+  args: {},
+  returns: v.object({ added: v.array(v.string()), missingDragons: v.array(v.string()) }),
+  handler: async (ctx) => {
+    const added: string[] = [];
+    const missing = new Set<string>();
+    for (const s of newSkills as Array<{ dragonName: string; habitSlot: number; isCommandHabit: boolean; clauses: unknown[] }>) {
+      const dragon = await ctx.db.query("dragons").withIndex("by_name", (q) => q.eq("name", s.dragonName)).first();
+      if (!dragon) {
+        missing.add(s.dragonName);
+        continue;
+      }
+      const existing = await ctx.db
+        .query("habitCapabilities")
+        .withIndex("by_dragon_habit", (q) => q.eq("dragonId", dragon._id).eq("habitSlot", s.habitSlot))
+        .first();
+      if (existing) continue;
+      await ctx.db.insert("habitCapabilities", {
+        dragonId: dragon._id,
+        habitSlot: s.habitSlot,
+        isCommandHabit: s.isCommandHabit,
+        clauses: s.clauses as never,
+      });
+      added.push(`${s.dragonName} ${s.habitSlot ? `H${s.habitSlot}` : "Command"}`);
+    }
+    return { added, missingDragons: [...missing] };
+  },
+});
+
+// Corrections to dragons that already have clauses: REPLACES each listed
+// skill's clauses with the ones in convex/seedData/habitUpdates.json (built and
+// number-checked by scripts/habit-clauses/build.mjs). Overwrites any Habit
+// Builder edits to those exact skills, so run it once per batch of updates:
+//   npx convex run habitCapabilities:applyUpdates
+export const applyUpdates = internalMutation({
+  args: {},
+  returns: v.array(v.string()),
+  handler: async (ctx) => {
+    const done: string[] = [];
+    for (const s of skillUpdates as Array<{ dragonName: string; habitSlot: number; isCommandHabit: boolean; clauses: unknown[]; why?: string }>) {
+      const dragon = await ctx.db.query("dragons").withIndex("by_name", (q) => q.eq("name", s.dragonName)).first();
+      if (!dragon) {
+        done.push(`${s.dragonName}: not in the catalog, skipped`);
+        continue;
+      }
+      const label = `${s.dragonName} ${s.habitSlot ? `H${s.habitSlot}` : "Command"}`;
+      const existing = await ctx.db
+        .query("habitCapabilities")
+        .withIndex("by_dragon_habit", (q) => q.eq("dragonId", dragon._id).eq("habitSlot", s.habitSlot))
+        .first();
+      const row = { isCommandHabit: s.isCommandHabit, clauses: s.clauses as never };
+      if (existing) await ctx.db.patch(existing._id, row);
+      else await ctx.db.insert("habitCapabilities", { dragonId: dragon._id, habitSlot: s.habitSlot, ...row });
+      done.push(`${label}: ${s.why ?? "updated"}`);
+    }
+    return done;
   },
 });
